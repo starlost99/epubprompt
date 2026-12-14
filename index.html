@@ -108,7 +108,9 @@ button:active{transform:translateY(1px)}
 .card svg{display:block;width:100%;height:auto;aspect-ratio:5/8;border-radius:4px;box-shadow:0 8px 16px -10px var(--shadow)}
 .card[aria-pressed=true]{border-color:var(--btn2);background:color-mix(in srgb,var(--btn1) 12%,transparent)}
 .menu .hint{font-size:.85rem;margin:0}
-.dsg.off{opacity:.4}
+.dim{opacity:.4}
+fieldset.checks{border:0;padding:0;margin:0;min-width:0}
+fieldset.checks legend{font-weight:600;font-size:.92rem;padding:0;margin-bottom:.35rem}
 footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
 </style>
 </head>
@@ -131,14 +133,18 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
         <label class="f">Author <input type="text" id="author"></label>
       </div>
       <label class="f">Fandom <input type="text" id="fandom"></label>
-      <label class="f dsg">Mood tags <small>Comma separated. Possible spoilers were held back; see below.</small>
+      <label class="f noart">Mood tags <small>Comma separated. Possible spoilers were held back; see below.</small>
         <textarea id="tags" rows="3"></textarea></label>
-      <label class="f dsg">Summary <small>Used for tone only, and only if ticked below.</small>
+      <label class="f noart">Summary <small>Used for tone only, and only if ticked below.</small>
         <textarea id="summary" rows="4"></textarea></label>
 
-      <div class="checks">
-        <label><input type="checkbox" id="tplMode"> I'll attach a cover to recreate exactly <small>(only the title and author change; the options below are ignored)</small></label>
-      </div>
+      <fieldset class="checks imgmode">
+        <legend>Attaching an image to the AI?</legend>
+        <label><input type="radio" name="imgMode" value="none" checked> No image</label>
+        <label><input type="radio" name="imgMode" value="inspire"> <span><b>Inspiration:</b> match its look and feel, but make something new</span></label>
+        <label><input type="radio" name="imgMode" value="artwork"> <span><b>Make a cover from it:</b> use the image as the artwork and add the title</span></label>
+        <label><input type="radio" name="imgMode" value="recreate"> <span><b>Recreate exactly:</b> same cover, only the title and author change</span></label>
+      </fieldset>
 
       <div class="row">
         <label class="f">Prompt for
@@ -146,29 +152,32 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
             <option value="chat">A chat AI that makes images (full brief)</option>
             <option value="image">An image model (short prompt)</option>
           </select></label>
-        <div class="f dsg"><span>Style</span><button type="button" id="styleBtn" class="pick" aria-expanded="false" aria-controls="styleMenu"><span id="styleThumb"></span><span id="styleName"></span></button><input type="hidden" id="style" value="auto"></div>
+        <div class="f noart"><span>Style</span><button type="button" id="styleBtn" class="pick" aria-expanded="false" aria-controls="styleMenu"><span id="styleThumb"></span><span id="styleName"></span></button><input type="hidden" id="style" value="auto"></div>
       </div>
-      <div id="styleMenu" class="menu dsg" hidden></div>
-      <label class="f dsg">Colours <small>Optional, e.g. "pink, red, navy". Blank lets the style choose.</small>
-        <input type="text" id="palette"></label>
-      <div class="row dsg">
-        <label class="f">Main object <small>Optional. Blank lets the AI choose.</small>
+      <div id="styleMenu" class="menu noart" hidden></div>
+      <div class="row">
+        <label class="f noart">Colours <small>Optional, e.g. "pink, red, navy".</small>
+          <input type="text" id="palette"></label>
+        <label class="f noart">Main object <small>Optional. Blank lets the AI choose.</small>
           <input type="text" id="object" placeholder="e.g. a lighthouse"></label>
-        <label class="f">Text colour <small>Optional. Blank avoids plain black.</small>
+      </div>
+      <div class="row">
+        <label class="f notxt">Title look <small>Lettering style and where it sits.</small>
+          <select id="titleLook"></select></label>
+        <label class="f notxt">Text colour <small>Optional. Blank avoids plain black.</small>
           <input type="text" id="textColor" placeholder="e.g. cream"></label>
       </div>
-      <label class="f dsg">Avoid <small>Anything you keep getting that you don't want.</small>
+      <label class="f notxt">Avoid <small>Anything you keep getting that you don't want.</small>
         <input type="text" id="avoid" placeholder="e.g. cassette tapes, pink background"></label>
 
       <div class="checks">
         <label><input type="checkbox" id="showTitle" checked> Put the title on the cover</label>
         <label><input type="checkbox" id="showAuthor" checked> Add the author's name too</label>
       </div>
-      <div class="checks dsg">
+      <div class="checks noart">
         <label><input type="checkbox" id="faces" checked> No people (objects and places only)</label>
         <label><input type="checkbox" id="useSum"> Include the summary (tone only)</label>
         <label><input type="checkbox" id="askFirst"> Ask me to pick the object first (the AI suggests 6 ideas)</label>
-        <label><input type="checkbox" id="ref"> I'll attach a reference cover image</label>
       </div>
 
       <div class="out">
@@ -361,12 +370,48 @@ const HOLD = /death|dies|\bdie\b|dead|kill|murder|spoiler|ending|reveal|twist|be
 const SENSITIVE = /\bsex(ual|ually|y)?\b|\bsmut|\bporn|erotic|\bexplicit\b|nsfw|\blemon\b|\blime\b|\bkink|bdsm|\bnude|\bnaked|\boral\b|\banal\b|orgasm|\bfuck|\bcock\b|\bdick\b|pussy|\bcum\b|\bbreeding\b|\bknotting\b|omegaverse|alpha\/(beta\/)?omega|dub-?con|bondage|spank|masturbat|sensual|seduc|arous|\blust|\bpwp\b|handjob|blowjob|threesome|lingerie|\bnipple|\bgenital|\bpenis|\bvagina|\bbreasts?\b/i;
 let held = 0;
 
-// template mode: the user attaches the cover to the AI themselves; this just switches the prompt
-$('#tplMode').addEventListener('change', () => {
-  const on = $('#tplMode').checked;
-  document.querySelectorAll('.dsg').forEach(el => { el.inert = on; el.classList.toggle('off', on); });
-  if(on) toggleMenu(false);
-});
+// attached-image modes: the user attaches the image to the AI themselves; this only changes the prompt
+const imgMode = () => document.querySelector('input[name=imgMode]:checked').value;
+function syncMode(){
+  const m = imgMode();
+  const dim = (sel, on) => document.querySelectorAll(sel).forEach(el => { el.inert = on; el.classList.toggle('dim', on); });
+  dim('.noart', m==='artwork' || m==='recreate');
+  dim('.notxt', m==='recreate');
+  if(m==='artwork' || m==='recreate') toggleMenu(false);
+}
+document.querySelectorAll('input[name=imgMode]').forEach(r => r.addEventListener('change', syncMode));
+
+// title lettering: independent of the style
+const TITLE_LOOKS = {
+  auto:{label:'Let the AI choose',
+    tp:'in a lettering style of your choosing that suits the genre and mood (for example an ornate serif, a high-contrast serif, a pixel font, hand lettering or a bold sans-serif), placed wherever suits the composition best (for example centred, at the top, in the lower third or set into the scene)',
+    ap:'small, in a complementary style, in a quiet spot that suits the layout'},
+  sans:{label:'Bold sans, top left',
+    tp:'large at the top left in a bold, clean, modern sans-serif, broken over two lines if it is long',
+    ap:'small at the bottom left in the same typeface'},
+  ornate:{label:'Ornate serif, centred',
+    tp:'large and centred in an ornate decorative display serif with elegant swashes, broken over two lines if it is long',
+    ap:'small and centred beneath it in a plain, refined serif'},
+  didone:{label:'High-contrast serif, two colours',
+    tp:'large in a high-contrast serif, stacked over two or three lines, with one or two key words in a second colour or a different size for emphasis',
+    ap:'small in a clean sans-serif at the bottom'},
+  script:{label:'Flowing script',
+    tp:'large and centred in a flowing hand-lettered script, broken over two lines if it is long',
+    ap:'small in widely spaced capitals beneath it'},
+  caps:{label:'Spaced capitals, quiet',
+    tp:'centred in elegant, widely spaced capitals at a modest size, with plenty of room around it',
+    ap:'tiny, in the same spaced capitals'},
+  stacked:{label:'Huge stacked type',
+    tp:'huge, stacked over several lines and filling most of the width, in a single heavy typeface',
+    ap:'small at the bottom in the same typeface'},
+  pixel:{label:'Pixel / retro',
+    tp:'centred over several lines in a chunky pixel retro-game typeface, with one key word larger or in a different colour',
+    ap:'small in the same pixel typeface at the top'},
+  scene:{label:'Set into the artwork',
+    tp:'set into the artwork itself, as a sign, a surface or part of the scene (for example on a wall, in the water or on an object), so it feels part of the illustration',
+    ap:'small, in a quiet area, in a matching style'}
+};
+$('#titleLook').innerHTML = Object.entries(TITLE_LOOKS).map(([k,o]) => `<option value="${k}">${o.label}</option>`).join('');
 
 function setMsg(t, err){ const m=$('#msg'); m.textContent=t||''; m.className=err?'err':''; }
 
@@ -440,23 +485,47 @@ function build(){
   const flagged = SENSITIVE.test(title) || SENSITIVE.test(fandom);
   const st = STYLES[v('style')];
   const pal = v('palette') || st.pal || 'three colours at most: one solid background colour chosen to suit the mood, one bold main colour and one dark ink colour';
-  const tpl = $('#tplMode').checked;
-  const faces=$('#faces').checked, showTitle=$('#showTitle').checked, showAuthor=$('#showAuthor').checked, useSum=$('#useSum').checked, useRef=$('#ref').checked, askFirst=$('#askFirst').checked;
+  const mode = imgMode(), tpl = mode==='recreate', art = mode==='artwork', useRef = mode==='inspire';
+  const faces=$('#faces').checked, showTitle=$('#showTitle').checked, showAuthor=$('#showAuthor').checked, useSum=$('#useSum').checked, askFirst=$('#askFirst').checked;
   const withAuthor = showAuthor && author;
   const obj = v('object'), avoid = v('avoid'), tc = v('textColor');
   const ask = askFirst && !obj;
-  const tcPhrase = tc || 'choose a colour from the palette that contrasts clearly with the background, not plain black';
+  const tcPhrase = tc || (art ? 'choose a colour that contrasts clearly with the area behind it and suits the image' : 'choose a colour from the palette that contrasts clearly with the background, not plain black');
   const objLine = obj ? `- Main object: ${obj}. Make it the single focal point.`
     : ask ? '- Main object: the one I pick from your ideas.'
     : '- Main object: you choose. Brainstorm a few candidates tied to the title and mood, then pick the least obvious one that still fits.';
   const NO = 'no crumpled paper or paper texture, no film grain or noise overlay, no underlines or decorative lines, no stars, sparkles or glitter, no borders or frames, no glow, no vignette, no busy background, no clutter';
-  const tp = st.tp || 'large at the top left in a bold, clean, modern sans-serif, broken over two lines if it is long';
-  const ap = st.ap || 'small at the bottom left in the same typeface';
+  const look = v('titleLook') || 'auto', TL = TITLE_LOOKS[look] || TITLE_LOOKS.auto, sty = art ? {} : st;
+  const tp = look==='auto' ? (sty.tp || TL.tp) : TL.tp;
+  const ap = look==='auto' ? (sty.ap || (sty.tp ? 'small at the bottom left in the same typeface' : TL.ap)) : TL.ap;
   const text = showTitle
     ? `Typography: set the title "${title}" ${tp}${withAuthor ? `, and the author name "${author}" ${ap}` : ''}. Text colour: ${tcPhrase}. Spell it exactly. No other text anywhere.`
     : 'No text, lettering, logos or watermarks anywhere.';
   let out;
-  if(tpl){
+  if(art){
+    const aText = showTitle
+      ? `set the title "${title}" ${tp}${withAuthor ? `, and the author name "${author}" ${ap}` : ''}. Text colour: ${tcPhrase}. Spell it exactly. Place the text so it doesn't cover the main subject of the image, and make it easy to read. No other text anywhere.`
+      : 'add no text at all.';
+    if($('#format').value==='chat'){
+      out = [
+        'I\'ve attached an image. Please turn it into a book cover for a fanfiction I\'m reading.',
+        '',
+        '- Use the attached image as the artwork. Keep it recognisable and don\'t redraw, restyle or replace it. You may crop it, extend its background or edges, or lightly darken or lighten an area behind the text so the lettering is readable.',
+        '- Size: portrait, exactly 1600 x 2560 px (5:8 ratio). If the image has a different ratio, don\'t stretch or squash it: crop to the best part, or extend the background naturally.',
+        `- Typography: ${aText}`,
+        `- Avoid: no borders or frames, no logos or watermarks, no extra decorative elements${avoid ? ', ' + avoid : ''}.`,
+        '',
+        'Make the image directly and give me just the finished cover.'
+      ].join('\n');
+    } else {
+      out = [
+        'Book cover made from the attached image, use it as the artwork, do not redraw or restyle it',
+        'portrait 5:8 (1600x2560), crop or extend the background instead of stretching',
+        showTitle ? `title text "${title}" ${tp}${withAuthor ? `, author text "${author}" ${ap}` : ''}, text colour ${tc || 'contrasting clearly with the image'}, easy to read and not covering the main subject, no other text` : 'no text',
+        'no borders or frames, no logos or watermarks' + (avoid ? ', ' + avoid : '')
+      ].join(', ') + '.';
+    }
+  } else if(tpl){
     const textRules = showTitle ? [
       `- Replace the title with "${title}". Keep the original lettering: the same typeface, weight, colour, effects and placement. If the new title is longer or shorter, re-break the lines and scale it to fit the same area, and keep any per-word colour or size emphasis in the same pattern.`,
       withAuthor ? `- Replace the author name with "${author}", in the same style and position as the original author name.` : '- Remove the original author name and fill the space with the surrounding artwork.',
@@ -495,7 +564,7 @@ function build(){
       (useSum && summary) ? `Premise, for tone only (do not illustrate it): ${summary}` : false,
       '',
       st.auto ? 'The look I want: you choose the visual style that best suits the title and mood. It can be modern and graphic or painterly, but pick one approach and commit to it. Keep it calm and uncluttered, with one clear focal point.' : st.art ? 'The look I want: a considered, artistic piece with real visual interest, but calm and uncluttered, with one clear focal point.' : 'The look I want: modern, simple and graphic, like a minimalist poster. Simplicity matters more than detail.',
-      useRef ? (st.art || st.auto ? 'I\'ve attached a reference cover. Match its restraint, colour sensibility, layout and typography, but not its subject.' : 'I\'ve attached a reference cover. Match its simplicity, flat colour, layout and typography, but not its subject.') : false,
+      useRef ? `I've attached a reference cover for inspiration only. Create a brand new image: match its ${st.art || st.auto ? 'restraint, colour sensibility' : 'simplicity, flat colour'} and layout${look==='auto' ? ' and typography' : ''}, but not its subject.` : false,
       `- Style: ${st.desc}.`,
       `- Composition: ${st.comp}.`,
       objLine,
@@ -527,9 +596,9 @@ function build(){
   }
   $('#prompt').value = out;
   const notes = [];
-  if(tpl) notes.push('Attach the template image to the AI along with this prompt.');
-  if(!tpl && held) notes.push(`${held} tag${held>1?'s':''} held back as possible spoilers or explicit terms.`);
-  if(!tpl && dropped) notes.push(`${dropped} possibly explicit tag${dropped>1?'s or sentences':' or sentence'} removed.`);
+  if(mode!=='none') notes.push('Attach the image to the AI along with this prompt.');
+  if(!tpl && !art && held) notes.push(`${held} tag${held>1?'s':''} held back as possible spoilers or explicit terms.`);
+  if(!tpl && !art && dropped) notes.push(`${dropped} possibly explicit tag${dropped>1?'s or sentences':' or sentence'} removed.`);
   if(flagged) notes.push('Your title or fandom has a word some image filters flag. If the AI refuses, untick "Put the title on the cover".');
   $('#note').textContent = notes.join(' ');
 }
