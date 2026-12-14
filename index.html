@@ -111,6 +111,12 @@ button:active{transform:translateY(1px)}
 .dim{opacity:.4}
 fieldset.checks{border:0;padding:0;margin:0;min-width:0}
 fieldset.checks legend{font-weight:600;font-size:.92rem;padding:0;margin-bottom:.35rem}
+#dlNote{color:var(--muted);font-size:.9rem}
+#dlNote.err{color:#b3123f}
+@media (prefers-color-scheme:dark){#dlNote.err{color:#ff9aa8}}
+#coverPrev{height:84px;width:auto;border-radius:4px;box-shadow:0 8px 16px -10px var(--shadow)}
+#coverName{color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
 </style>
 </head>
@@ -186,6 +192,24 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
         <div class="bar">
           <button type="button" id="copy">Copy prompt</button>
           <span id="note"></span>
+        </div>
+      </div>
+
+      <div class="out" id="coverOut">
+        <h2>Put the cover in the epub</h2>
+        <p class="hint">Made a cover you like? Add it here and download your epub with it set as the cover. The image stays on your device.</p>
+        <div class="bar">
+          <button type="button" id="pickCover">Choose cover image</button>
+          <input type="file" id="coverFile" accept="image/*" hidden aria-label="Choose the cover image">
+          <img id="coverPrev" alt="Selected cover preview" hidden>
+          <span id="coverName"></span>
+        </div>
+        <div class="checks" style="margin-top:.8rem">
+          <label><input type="checkbox" id="coverPage"> Also add it as the first page of the book</label>
+        </div>
+        <div class="bar">
+          <button type="button" id="dl" disabled>Download epub with new cover</button>
+          <span id="dlNote" role="status" aria-live="polite"></span>
         </div>
       </div>
     </section>
@@ -607,12 +631,138 @@ async function handle(file){
   if(!file) return;
   setMsg('Reading…');
   try{
-    load(await readEpub(file));
+    const b = await readEpub(file);
+    EPUB.file = file;
+    load(b);
     setMsg('');
   }catch(e){
     setMsg("Couldn't read that file as an epub. "+e.message, true);
   }
 }
+
+// ---- put a new cover into the epub ----
+let EPUB = {file:null}, COVER = null;
+
+// epub wants jpeg, png or gif; anything else the browser can decode (webp, avif) becomes a jpeg
+async function prepImage(file){
+  const buf = await file.arrayBuffer(), b = new Uint8Array(buf);
+  let mime = null;
+  if(b[0]===0xFF && b[1]===0xD8) mime = 'image/jpeg';
+  else if(b[0]===0x89 && b[1]===0x50) mime = 'image/png';
+  else if(b[0]===0x47 && b[1]===0x49) mime = 'image/gif';
+  if(mime) return {bytes:buf, mime, ext:{'image/jpeg':'jpg','image/png':'png','image/gif':'gif'}[mime]};
+  const bmp = await createImageBitmap(file);
+  const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(bmp,0,0);
+  const blob = await new Promise(r => c.toBlob(r,'image/jpeg',.95));
+  if(!blob) throw new Error('Could not read that image.');
+  return {bytes:await blob.arrayBuffer(), mime:'image/jpeg', ext:'jpg'};
+}
+
+async function buildEpub(){
+  const zip = await JSZip.loadAsync(EPUB.file);
+  const parse = s => new DOMParser().parseFromString(s,'application/xml');
+  const cf = zip.file('META-INF/container.xml');
+  if(!cf) throw new Error('Missing META-INF/container.xml');
+  const opfPath = parse(await cf.async('string')).getElementsByTagNameNS('*','rootfile')[0].getAttribute('full-path');
+  const opfDoc = parse(await zip.file(opfPath).async('string'));
+  const dir = opfPath.replace(/[^/]*$/,'');
+  const q = n => [...opfDoc.getElementsByTagNameNS('*',n)];
+  const manifest = q('manifest')[0], metadata = q('metadata')[0], spine = q('spine')[0];
+  const mk = (tag, attrs) => { const e = opfDoc.createElementNS(manifest.namespaceURI, tag); for(const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+  const items = q('item');
+  const ids = new Set(items.map(i => i.getAttribute('id')));
+  const uid = base => { let id = base, n = 2; while(ids.has(id)) id = base + n++; ids.add(id); return id; };
+  const epub3 = /^3/.test(opfDoc.documentElement.getAttribute('version') || '');
+  const resolve = h => decodeURIComponent(new URL(h, 'http://x/' + dir).pathname.slice(1));
+  const {bytes, mime, ext} = await prepImage(COVER);
+
+  // find the current cover image, if the epub has one
+  const isImg = i => /^image\//.test(i.getAttribute('media-type') || '');
+  let item = items.find(i => (i.getAttribute('properties') || '').split(/\s+/).includes('cover-image'));
+  const mc = q('meta').find(m => m.getAttribute('name') === 'cover');
+  if(!item && mc) item = items.find(i => i.getAttribute('id') === mc.getAttribute('content'));
+  if(item && !isImg(item)) item = null;
+  if(!item) item = items.find(i => isImg(i) && /cover/i.test((i.getAttribute('id') || '') + ' ' + (i.getAttribute('href') || '')));
+
+  if(item){
+    // replace it in place; if the file type changed, rename it and fix references to the old name
+    const oldHref = item.getAttribute('href');
+    const okExt = ext==='jpg' ? /\.jpe?g$/i : new RegExp('\\.' + ext + '$','i');
+    let newHref = oldHref;
+    if(!okExt.test(oldHref)) newHref = /\.[A-Za-z0-9]+$/.test(oldHref) ? oldHref.replace(/\.[A-Za-z0-9]+$/, '.' + ext) : oldHref + '.' + ext;
+    const oldPath = resolve(oldHref), newPath = resolve(newHref);
+    if(newPath !== oldPath){
+      zip.remove(oldPath);
+      const ob = oldHref.split('/').pop(), nb = newHref.split('/').pop();
+      for(const name of Object.keys(zip.files)){
+        if(zip.files[name].dir || !/\.(x?html?|css|ncx|svg)$/i.test(name)) continue;
+        const t = await zip.file(name).async('string');
+        if(t.includes(ob)) zip.file(name, t.split(ob).join(nb));
+      }
+      item.setAttribute('href', newHref);
+    }
+    zip.file(newPath, bytes);
+    item.setAttribute('media-type', mime);
+  } else {
+    let name = 'cover.' + ext, n = 2;
+    while(zip.file(dir + name)) name = 'cover' + (n++) + '.' + ext;
+    zip.file(dir + name, bytes);
+    item = mk('item', {id:uid('cover-image'), href:name, 'media-type':mime});
+    manifest.appendChild(item);
+  }
+  if(epub3){
+    const p = (item.getAttribute('properties') || '').split(/\s+/).filter(Boolean);
+    if(!p.includes('cover-image')) p.push('cover-image');
+    item.setAttribute('properties', p.join(' '));
+  }
+  // the older "cover" meta tag, which many readers still use
+  const itemId = item.getAttribute('id');
+  const meta = q('meta').find(m => m.getAttribute('name') === 'cover');
+  if(meta) meta.setAttribute('content', itemId); else metadata.appendChild(mk('meta', {name:'cover', content:itemId}));
+
+  if($('#coverPage').checked){
+    let pn = 'cover-page.xhtml', n = 2;
+    while(zip.file(dir + pn)) pn = 'cover-page' + (n++) + '.xhtml';
+    const src = item.getAttribute('href').replace(/&/g,'&amp;');
+    zip.file(dir + pn, '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8"/><title>Cover</title><style>html,body{margin:0;padding:0;height:100%;text-align:center}img{max-width:100%;max-height:100%}</style></head><body><img src="' + src + '" alt="Cover"/></body></html>');
+    const pid = uid('cover-page');
+    manifest.appendChild(mk('item', {id:pid, href:pn, 'media-type':'application/xhtml+xml'}));
+    spine.insertBefore(mk('itemref', {idref:pid}), spine.firstChild);
+  }
+
+  zip.file(opfPath, '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(opfDoc).replace(/^<\?xml[^>]*\?>\s*/, ''));
+  if(zip.file('mimetype')) zip.file('mimetype', 'application/epub+zip', {compression:'STORE'});
+  return zip.generateAsync({type:'blob', mimeType:'application/epub+zip', compression:'DEFLATE'});
+}
+
+const dlMsg = (t, err) => { const n = $('#dlNote'); n.textContent = t || ''; n.className = err ? 'err' : ''; };
+$('#pickCover').addEventListener('click', () => $('#coverFile').click());
+$('#coverFile').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if(!f) return;
+  COVER = f;
+  const p = $('#coverPrev');
+  if(p.dataset.url) URL.revokeObjectURL(p.dataset.url);
+  p.dataset.url = p.src = URL.createObjectURL(f);
+  p.hidden = false;
+  $('#coverName').textContent = f.name;
+  $('#dl').disabled = false;
+  dlMsg('');
+});
+$('#dl').addEventListener('click', async () => {
+  if(!EPUB.file || !COVER) return;
+  dlMsg('Building…');
+  try{
+    const blob = await buildEpub();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = EPUB.file.name.replace(/\.epub$/i,'') + ' - new cover.epub';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    dlMsg('Downloaded. If your reader still shows the old cover, re-import the book.');
+  }catch(e){ dlMsg("Couldn't build the epub. " + e.message, true); }
+});
 
 const drop = $('#drop');
 $('#file').addEventListener('change', e => handle(e.target.files[0]));
