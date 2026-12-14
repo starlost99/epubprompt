@@ -69,8 +69,8 @@ h1{font:700 clamp(1.7rem,5.6vw,2.9rem)/1.08 Unbounded,system-ui,sans-serif;margi
   box-shadow:0 24px 50px -28px var(--shadow)}
 .panel[hidden]{display:none}
 .hint{color:var(--muted);margin:0}
-label.f{display:grid;gap:.35rem;font-weight:600;font-size:.92rem}
-label.f small{font-weight:400;color:var(--muted)}
+.f{display:grid;gap:.35rem;font-weight:600;font-size:.92rem}
+.f small{font-weight:400;color:var(--muted)}
 input[type=text],textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--field);
   border:1px solid var(--line);border-radius:12px;padding:.6rem .8rem;transition:box-shadow .15s,border-color .15s}
 input[type=text]:focus,textarea:focus,select:focus{border-color:var(--btn1)}
@@ -93,6 +93,21 @@ button:active{transform:translateY(1px)}
 #note,#msg{color:var(--muted);font-size:.9rem}
 #msg.err{color:#b3123f}
 @media (prefers-color-scheme:dark){#msg.err{color:#ff9aa8}}
+
+.pick{display:flex;align-items:center;gap:.65rem;width:100%;text-align:left;font:inherit;font-weight:500;color:var(--ink);
+  background:var(--field);border:1px solid var(--line);border-radius:12px;padding:.4rem .8rem .4rem .45rem;box-shadow:none}
+.pick::after{content:"";margin-left:auto;width:.5rem;height:.5rem;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px)}
+.pick[aria-expanded=true]::after{transform:rotate(225deg)}
+#styleThumb svg{display:block;width:28px;height:45px;border-radius:3px}
+.pick:hover,.card:hover{transform:none;filter:none}
+.menu{border:1px solid var(--line);border-radius:16px;background:var(--field);padding:1rem}
+.menu h3{font:700 .95rem Unbounded,system-ui,sans-serif;margin:.2rem 0 .8rem;letter-spacing:-.01em}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:.7rem;margin-bottom:1.2rem}
+.card{display:grid;gap:.4rem;justify-items:center;align-content:start;text-align:center;color:var(--ink);background:none;
+  padding:.35rem;border-radius:12px;box-shadow:none;border:2px solid transparent;font-size:.78rem;font-weight:500;line-height:1.2}
+.card svg{display:block;width:100%;height:auto;aspect-ratio:5/8;border-radius:4px;box-shadow:0 8px 16px -10px var(--shadow)}
+.card[aria-pressed=true]{border-color:var(--btn2);background:color-mix(in srgb,var(--btn1) 12%,transparent)}
+.menu .hint{font-size:.85rem;margin:0}
 footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
 </style>
 </head>
@@ -126,10 +141,10 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
             <option value="chat">A chat AI that makes images (full brief)</option>
             <option value="image">An image model (short prompt)</option>
           </select></label>
-        <label class="f">Style
-          <select id="style"></select></label>
+        <div class="f"><span>Style</span><button type="button" id="styleBtn" class="pick" aria-expanded="false" aria-controls="styleMenu"><span id="styleThumb"></span><span id="styleName"></span></button><input type="hidden" id="style" value="flat"></div>
       </div>
-      <label class="f">Palette <small>Optional, e.g. "pink, red, navy". Blank means 3 colours max.</small>
+      <div id="styleMenu" class="menu" hidden></div>
+      <label class="f">Palette <small>Optional, e.g. "pink, red, navy". Blank lets the style choose.</small>
         <input type="text" id="palette"></label>
 
       <div class="checks">
@@ -219,9 +234,111 @@ const STYLES = {
     comp:'the title itself is the main visual, set huge and slightly cropped or stacked in a single bold typeface on a solid colour background, with at most one tiny graphic detail',
     tp:'very large, stacked over several lines, filling most of the cover in a single bold modern typeface',
     ap:'small at the bottom in the same typeface',
-    short:'the title lettering is the main visual, huge, stacked and slightly cropped, one typeface, solid colour background'}
+    short:'the title lettering is the main visual, huge, stacked and slightly cropped, one typeface, solid colour background'},
+  gouache:{art:true,label:'Gouache illustration',
+    desc:'gouache illustration with matte, velvety colour and soft visible brushwork',
+    comp:'one clear focal scene or object painted in layered gouache shapes, with a simple background and a calm, considered amount of detail',
+    pal:'a rich but limited palette of four or five harmonious colours',
+    short:'matte gouache painting, one clear focal scene or object, layered shapes, calm and considered detail'},
+  impressionist:{art:true,label:'Impressionist painting',
+    desc:'impressionist oil painting, loose visible brushstrokes, luminous colour, atmosphere over detail',
+    comp:'a quiet, light-filled scene such as water, a field or a window, painted in broken colour and dabs of light with soft edges, a clear time of day, and nothing cluttered',
+    pal:'luminous, harmonious colours that suit the time of day',
+    short:'impressionist oil painting, broken colour, dabs of light, quiet light-filled scene, soft edges'},
+  travelposter:{art:true,label:'Vintage travel poster',
+    desc:'mid-century travel poster illustration, layered flat landscape shapes, rich limited palette, one glowing sun or moon as the light source',
+    comp:'a dramatic landscape or seascape in overlapping flat planes with strong depth and one dominant shape such as a mountain, lighthouse or ship, with a calm area kept clear for the lettering',
+    pal:'a rich but limited palette of four or five colours, with one warm glowing light',
+    tp:'large in a clean, slightly condensed sans-serif, placed in a quiet area of the sky or foreground',
+    short:'vintage travel poster, overlapping flat landscape planes, strong depth, one dominant shape, one glowing light, clear area for lettering'},
+  woodblock:{art:true,label:'Woodblock print',
+    desc:'Japanese woodblock print inspired composition, flat layered colour with delicate outlines and graceful asymmetry',
+    comp:'one sweeping natural element such as a wave, a branch, mist or the moon, in layered flat colour with fine outlines and soft print-style colour fades, lots of breathing room',
+    pal:'four or five muted, print-style colours',
+    short:'woodblock print inspired, one sweeping natural element, layered flat colour, fine outlines, asymmetry, breathing room'},
+  linocut:{art:true,label:'Linocut print',
+    desc:'bold linocut print with carved lines in the shapes and confident hand-cut edges',
+    comp:'one strong central image built from carved black and colour shapes, a simple background, and no extra ornament',
+    pal:'black plus two flat ink colours',
+    short:'bold linocut print, carved lines, hand-cut edges, one strong central image, black plus two flat inks'},
+  artnouveau:{art:true,label:'Art nouveau',
+    desc:'art nouveau poster illustration, long flowing organic lines, muted jewel tones, elegant stylised plants',
+    comp:'one flowing organic form such as a vine, a flower or the curve of a wave sweeping through the whole cover, balanced and elegant, with no ornate frame, no border and no filigree filler',
+    pal:'muted jewel tones, four or five colours',
+    short:'art nouveau, one long flowing organic form sweeping through the cover, muted jewel tones, no frame, no filigree'},
+  surreal:{art:true,label:'Surreal painting',
+    desc:'surrealist oil painting with precise, realistic rendering of one impossible image',
+    comp:'a single calm, impossible image rendered precisely, such as an object that is the wrong size, floating, or in the wrong place, under soft even light with a simple sky or room behind it. The idea comes from the title or the mood, never the plot',
+    pal:'a calm, slightly muted palette of four or five colours',
+    short:'surrealist oil painting, one calm impossible image rendered precisely, soft even light, simple backdrop'},
+  collage:{art:true,label:'Surreal collage',
+    desc:'surreal photomontage collage with clean cut edges and smooth surfaces',
+    comp:'two or three unexpected elements combined into one calm, balanced image, such as a botanical form standing in for a cloud or a door standing in the sea, cleanly cut out on a simple coloured background with soft shadows and no paper texture',
+    pal:'a muted palette of four or five colours',
+    short:'surreal collage, two or three unexpected elements merged into one calm image, clean cut edges, smooth, simple coloured background'},
+  chiaroscuro:{art:true,label:'Dark still life painting',
+    desc:'Dutch golden-age style oil still life, dramatic chiaroscuro, deep shadows and rich glowing colour',
+    comp:'one or two objects lit by a single soft light against a dark, quiet background, painted with rich texture and quiet drama, with nothing else in the frame',
+    pal:'deep dark browns and blacks with one warm glowing highlight colour',
+    short:'oil still life, dramatic chiaroscuro, one or two objects lit by a single soft light, dark quiet background'},
+  sumi:{art:true,label:'Ink wash, one red accent',
+    desc:'sumi-e ink wash painting with expressive brushwork',
+    comp:'a few confident brushstrokes forming one natural subject with plenty of empty space, and one small accent of red',
+    pal:'black and grey ink wash with a single red accent',
+    short:'ink wash painting, a few confident brushstrokes forming one natural subject, lots of empty space, one small red accent'},
+  landscape:{art:true,label:'Moody landscape painting',
+    desc:'cinematic painterly landscape with a large sky, soft haze and weather',
+    comp:'a wide, quiet landscape or seascape dominated by sky and weather, with one tiny structure or object for scale and no people in view',
+    pal:'a muted, atmospheric palette of four or five colours',
+    short:'painterly moody landscape, large sky, soft haze, one tiny structure for scale, no people'}
 };
-$('#style').innerHTML = Object.entries(STYLES).map(([k,o]) => `<option value="${k}">${o.label}</option>`).join('');
+const T = (x,y,c,t='Low Tide',sz=12,a='') => `<text x="${x}" y="${y}" fill="${c}" font-family="Figtree,system-ui,sans-serif" font-weight="600" font-size="${sz}" ${a}>${t}</text>`;
+const R = (c) => `<rect width="104" height="166" fill="${c}"/>`;
+const PV = {
+  flat: R('#f2a0c6')+T(8,22,'#1d1b45')+'<circle cx="66" cy="112" r="26" fill="#e0281f"/><circle cx="66" cy="112" r="10" fill="#1d1b45"/><rect x="62" y="78" width="8" height="8" fill="#1d1b45"/>',
+  surprise: R('#ffe08a')+T(8,22,'#3b2a00')+T(52,122,'#3b2a00','?',84,'text-anchor="middle"'),
+  concept: R('#f7e3c1')+T(8,22,'#12365a')+'<path d="M36 100 Q44 94 52 100 T68 100 L63 132 L41 132 Z" fill="#2f7fc1"/><polygon points="50,82 50,98 60,98" fill="#fff"/><path d="M33 70 L71 70 L63 132 L41 132 Z" fill="none" stroke="#12365a" stroke-width="3" stroke-linejoin="round"/>',
+  negative: R('#f26a5b')+T(8,22,'#12365a')+'<rect x="22" y="56" width="60" height="78" fill="#12365a"/><polygon points="50,68 50,110 72,110" fill="#f26a5b"/><path d="M30 118 L74 118 L68 127 L36 127 Z" fill="#f26a5b"/>',
+  swiss: R('#ecebe6')+T(8,24,'#111','Low',14)+T(8,42,'#111','Tide',14)+'<circle cx="80" cy="152" r="46" fill="#e03a2e"/>',
+  geometric: R('#fff2d6')+T(8,22,'#1a2b55')+'<circle cx="40" cy="96" r="28" fill="#2a5db0"/><rect x="46" y="84" width="44" height="44" fill="#ff6b57"/><polygon points="18,146 60,146 39,112" fill="#ffc933"/>',
+  cutshapes: R('#1f7a73')+T(8,22,'#fff1d6')+'<path d="M20 160 C8 128 40 114 36 84 C34 68 52 64 54 80 C58 104 40 128 48 160 Z" fill="#ff8a70"/><path d="M62 166 C58 138 80 130 78 108 C77 96 92 98 94 112 C97 136 82 148 86 166 Z" fill="#ffd166"/>',
+  planes: '<rect width="104" height="60" fill="#f7d5c2"/><rect y="60" width="104" height="40" fill="#f2a58b"/><rect y="100" width="104" height="30" fill="#3d6fb5"/><rect y="130" width="104" height="36" fill="#1d3f7a"/>'+T(8,22,'#1b1b3a')+'<polygon points="58,80 58,98 68,98" fill="#fff"/><rect x="50" y="98" width="20" height="4" fill="#1b1b3a"/>',
+  pattern: R('#d9ecf2')+T(8,22,'#12365a')+'<g stroke="#12365a" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 21"><line x1="20.5" y1="60" x2="84" y2="60"/><line x1="20.5" y1="82" x2="84" y2="82"/><line x1="20.5" y1="104" x2="84" y2="104"/><line x1="20.5" y1="126" x2="84" y2="126"/><line x1="20.5" y1="148" x2="84" y2="148"/></g><circle cx="62.5" cy="104" r="8" fill="#ff5a4a"/>',
+  still: R('#f6b8a0')+T(8,22,'#5a2a1e')+'<ellipse cx="64" cy="122" rx="26" ry="8" fill="#e08e72"/><ellipse cx="50" cy="106" rx="22" ry="17" fill="#fff4ea"/><ellipse cx="43" cy="100" rx="6" ry="4" fill="#fff"/>',
+  riso: R('#f4f0e8')+T(8,22,'#2f6df6')+'<circle cx="44" cy="100" r="30" fill="#ff5fa2"/><circle cx="62" cy="112" r="30" fill="#2f6df6" style="mix-blend-mode:multiply"/>',
+  midcentury: R('#f0b429')+T(8,22,'#2a1b00')+'<polygon points="72,108 92,90 92,126" fill="#1f6f6b"/><ellipse cx="50" cy="108" rx="26" ry="15" fill="#1f6f6b"/><polygon points="44,96 58,96 52,82" fill="#d6452b"/><circle cx="38" cy="104" r="3" fill="#f0b429"/>',
+  line: R('#cfe8d2')+T(8,22,'#12365a')+'<g fill="none" stroke="#12365a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 132 q10 -10 20 0 t20 0 t20 0 t20 0"/><path d="M52 126 L52 84 L78 124 Z"/></g>',
+  specimen: R('#1f3a34')+T(8,22,'#e8f0d8')+'<g stroke="#e8f0d8" stroke-width="1" fill="none" stroke-linecap="round"><path d="M20 118 Q52 78 84 118"/><line x1="52" y1="130" x2="84" y2="118"/><line x1="52" y1="130" x2="78" y2="108"/><line x1="52" y1="130" x2="69" y2="101"/><line x1="52" y1="130" x2="58" y2="96"/><line x1="52" y1="130" x2="46" y2="96"/><line x1="52" y1="130" x2="35" y2="101"/><line x1="52" y1="130" x2="26" y2="108"/><line x1="52" y1="130" x2="20" y2="118"/></g>',
+  type: R('#2f5de4')+T(4,84,'#ffd9ea','Low',56)+T(4,136,'#ffd9ea','Tide',56),
+
+  gouache: R('#e9b872')+T(8,22,'#3a2410')+'<circle cx="72" cy="66" r="18" fill="#f4e0a3"/><path d="M0 118 Q30 88 60 110 T104 98 V166 H0Z" fill="#2f6b5f"/><path d="M0 142 Q40 120 104 140 V166 H0Z" fill="#1f4a47"/><rect x="24" y="100" width="14" height="12" fill="#c8553d"/><polygon points="22,100 31,91 40,100" fill="#5a2a2a"/><g stroke="#fff" stroke-opacity=".14" stroke-width="3" stroke-linecap="round" fill="none"><path d="M10 128 Q30 118 50 126"/><path d="M56 150 Q78 140 98 148"/><path d="M60 100 Q80 94 96 102"/></g>',
+  impressionist: '<defs><linearGradient id="gim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ec5de"/><stop offset="1" stop-color="#f6dcc0"/></linearGradient></defs><rect width="104" height="100" fill="url(#gim)"/><rect y="92" width="104" height="74" fill="#6fa3bd"/>'+T(8,22,'#27475f')+'<circle cx="72" cy="66" r="12" fill="#fbe9bd"/><g stroke-linecap="round" fill="none" stroke-width="5"><line x1="60" y1="84" x2="88" y2="84" stroke="#fbe9bd" stroke-width="3" stroke-dasharray="4 4"/><line x1="6" y1="104" x2="100" y2="104" stroke="#f4d6b3" stroke-dasharray="8 7"/><line x1="2" y1="116" x2="100" y2="116" stroke="#9fc7d8" stroke-dasharray="10 6"/><line x1="8" y1="128" x2="100" y2="128" stroke="#4f86a6" stroke-dasharray="7 8"/><line x1="0" y1="140" x2="100" y2="140" stroke="#e8b99a" stroke-dasharray="6 9"/><line x1="4" y1="152" x2="100" y2="152" stroke="#3d6f8f" stroke-dasharray="9 7"/></g>',
+  travelposter: R('#f6c177')+T(8,22,'#3a1d2e')+'<circle cx="52" cy="82" r="24" fill="#fff1c9"/><polygon points="0,128 30,88 54,114 80,76 104,122 104,166 0,166" fill="#c8553d"/><polygon points="0,148 38,110 70,142 104,118 104,166 0,166" fill="#7a2e45"/><rect y="154" width="104" height="12" fill="#2b1b3a"/>',
+  woodblock: R('#efe6cf')+T(8,22,'#0e2a47')+'<circle cx="76" cy="50" r="12" fill="#d9534f"/><path d="M0 118 C20 90 52 84 72 100 C86 112 80 128 64 122 C72 112 62 100 46 104 C30 108 20 124 0 132Z" fill="#1f4e79" stroke="#0e2a47" stroke-width="1.2"/><rect y="128" width="104" height="38" fill="#2c6aa0"/><path d="M0 138 q13 -7 26 0 t26 0 t26 0 t26 0 M0 152 q13 -7 26 0 t26 0 t26 0 t26 0" fill="none" stroke="#efe6cf" stroke-width="1.2"/>',
+  linocut: R('#f1ead7')+T(8,22,'#111')+'<polygon points="44,72 60,72 64,132 40,132" fill="#111"/><rect x="42" y="60" width="20" height="12" fill="#c8321f"/><g stroke="#111" stroke-width="2.5" stroke-linecap="round"><line x1="64" y1="66" x2="100" y2="52"/><line x1="64" y1="66" x2="100" y2="66"/><line x1="64" y1="66" x2="100" y2="80"/></g><path d="M0 134 Q26 124 52 134 T104 132 V166 H0Z" fill="#111"/><g stroke="#f1ead7" stroke-width="2" stroke-linecap="round" stroke-dasharray="8 6"><line x1="6" y1="146" x2="98" y2="146"/><line x1="12" y1="156" x2="98" y2="156"/></g>',
+  artnouveau: R('#cfd8c0')+T(8,22,'#2a1b2a')+'<path d="M52 166 C20 130 84 110 44 76 C24 54 60 38 70 20" fill="none" stroke="#6a2e5a" stroke-width="3" stroke-linecap="round"/><ellipse cx="38" cy="126" rx="12" ry="5" transform="rotate(-30 38 126)" fill="#1f5c5a"/><ellipse cx="70" cy="112" rx="12" ry="5" transform="rotate(25 70 112)" fill="#1f5c5a"/><ellipse cx="34" cy="80" rx="11" ry="4.5" transform="rotate(-35 34 80)" fill="#b86a8a"/><ellipse cx="60" cy="50" rx="10" ry="4" transform="rotate(30 60 50)" fill="#1f5c5a"/><circle cx="72" cy="36" r="9" fill="#c9a227"/><circle cx="72" cy="36" r="4" fill="#6a2e5a"/>',
+  surreal: R('#bcd6e6')+T(8,22,'#12365a')+'<ellipse cx="30" cy="52" rx="14" ry="5" fill="#fff"/><ellipse cx="80" cy="66" rx="12" ry="4" fill="#fff"/><rect y="112" width="104" height="54" fill="#d8c7a0"/><polygon points="36,118 68,118 100,132 62,132" fill="#000" fill-opacity=".18"/><rect x="36" y="56" width="32" height="64" fill="#5a3a28"/><rect x="41" y="62" width="22" height="52" fill="#7a5238"/><circle cx="59" cy="90" r="2" fill="#e0b84a"/>',
+  collage: R('#d9b99b')+T(8,22,'#2a2a2a')+'<circle cx="52" cy="74" r="30" fill="#f1e8d8"/><path d="M52 150 C28 124 30 94 52 70 C74 94 76 124 52 150Z" fill="#2f5d4a" fill-opacity=".92" transform="rotate(18 52 110)"/><path d="M52 150 C34 128 36 108 52 92" fill="none" stroke="#d9b99b" stroke-width="1.2"/><ellipse cx="40" cy="132" rx="16" ry="7" fill="#fff"/><ellipse cx="60" cy="136" rx="18" ry="8" fill="#fff"/><ellipse cx="50" cy="141" rx="22" ry="6" fill="#e8e1d6"/>',
+  chiaroscuro: '<defs><radialGradient id="gch" cx="38%" cy="30%" r="70%"><stop offset="0" stop-color="#f6cf7a"/><stop offset="1" stop-color="#5e3510"/></radialGradient></defs><rect width="104" height="166" fill="#14100c"/>'+T(8,22,'#d8b27a')+'<rect y="132" width="104" height="34" fill="#2a1f16"/><ellipse cx="62" cy="136" rx="24" ry="6" fill="#000" fill-opacity=".5"/><ellipse cx="50" cy="106" rx="20" ry="27" fill="url(#gch)"/><rect x="48" y="74" width="3" height="8" fill="#6b4a22"/>',
+  sumi: R('#efe9dc')+T(8,22,'#1a1a1a')+'<path d="M22 152 C40 112 58 90 80 44" fill="none" stroke="#777" stroke-opacity=".4" stroke-width="9" stroke-linecap="round"/><path d="M22 152 C40 112 58 90 80 44" fill="none" stroke="#1a1a1a" stroke-width="3.5" stroke-linecap="round"/><path d="M46 108 C58 106 66 98 72 90 M58 86 C46 82 40 74 38 66" fill="none" stroke="#1a1a1a" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="74" cy="92" rx="9" ry="3" transform="rotate(-35 74 92)" fill="#222" fill-opacity=".85"/><ellipse cx="38" cy="64" rx="8" ry="3" transform="rotate(60 38 64)" fill="#222" fill-opacity=".85"/><circle cx="80" cy="36" r="9" fill="#c8321f"/><rect x="82" y="140" width="10" height="10" fill="#c8321f"/>',
+  landscape: '<defs><linearGradient id="gla" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f3b5c"/><stop offset="1" stop-color="#e3b48a"/></linearGradient></defs><rect width="104" height="166" fill="url(#gla)"/>'+T(8,22,'#f1e4d0')+'<circle cx="70" cy="62" r="9" fill="#f6ead0" fill-opacity=".9"/><path d="M0 118 Q26 104 52 114 T104 108 V166 H0Z" fill="#3a4466"/><path d="M0 134 Q34 122 70 132 T104 130 V166 H0Z" fill="#1c2238"/><rect x="40" y="108" width="5" height="11" fill="#1c2238"/><polygon points="39,108 42.5,102 46,108" fill="#1c2238"/>'
+};
+const prev = k => `<svg viewBox="0 0 104 166" aria-hidden="true" focusable="false">${PV[k]}</svg>`;
+const E = Object.entries(STYLES);
+const grp = (label, list) => `<h3>${label}</h3><div class="cards">${list.map(([k,o]) => `<button type="button" class="card" data-k="${k}" aria-pressed="false">${prev(k)}<span>${o.label}</span></button>`).join('')}</div>`;
+$('#styleMenu').innerHTML = grp('Modern and minimal', E.filter(([,o]) => !o.art)) + grp('Artistic and painterly', E.filter(([,o]) => o.art)) + '<p class="hint">Previews are rough sketches of each look. The AI will make something more polished.</p>';
+function toggleMenu(open){ const m=$('#styleMenu'); m.hidden = !open; $('#styleBtn').setAttribute('aria-expanded', String(open)); }
+function pickStyle(k, quiet){
+  $('#style').value = k;
+  $('#styleThumb').innerHTML = prev(k);
+  $('#styleName').textContent = STYLES[k].label;
+  document.querySelectorAll('.card').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.k === k)));
+  if(!quiet) build();
+}
+$('#styleBtn').addEventListener('click', () => toggleMenu($('#styleMenu').hidden));
+$('#styleMenu').addEventListener('click', e => { const c = e.target.closest('.card'); if(!c) return; pickStyle(c.dataset.k); toggleMenu(false); $('#styleBtn').focus(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#styleMenu').hidden){ toggleMenu(false); $('#styleBtn').focus(); } });
+pickStyle('flat', true);
 // tags that hint at plot, or at content that shouldn't be pictured on a cover
 const HOLD = /death|dies|\bdie\b|dead|kill|murder|spoiler|ending|reveal|twist|betray|suicid|rape|non-?con|abuse|torture|pregnan|\bau\b.*(reveal)/i;
 let held = 0;
@@ -294,10 +411,10 @@ function build(){
   const title=v('title'), author=v('author'), fandom=v('fandom'), summary=v('summary');
   const tags = v('tags').split(',').map(x=>x.trim()).filter(Boolean);
   const st = STYLES[v('style')];
-  const pal = v('palette') || 'three colours at most: one solid background colour, one bold main colour and one dark ink colour';
+  const pal = v('palette') || st.pal || 'three colours at most: one solid background colour, one bold main colour and one dark ink colour';
   const faces=$('#faces').checked, showTitle=$('#showTitle').checked, showAuthor=$('#showAuthor').checked, useSum=$('#useSum').checked, useRef=$('#ref').checked;
   const withAuthor = showAuthor && author;
-  const NO = 'no crumpled or textured paper, no grain, no underlines or decorative lines, no stars, sparkles or glitter, no borders or frames, no glow, no vignette, no busy background, no clutter';
+  const NO = 'no crumpled paper or paper texture, no film grain or noise overlay, no underlines or decorative lines, no stars, sparkles or glitter, no borders or frames, no glow, no vignette, no busy background, no clutter';
   const tp = st.tp || 'large at the top left in a bold, clean, modern sans-serif, broken over two lines if it is long';
   const ap = st.ap || 'small at the bottom left in the same typeface';
   const text = showTitle
@@ -313,8 +430,8 @@ function build(){
       tags.length ? `Mood and genre cues from the author's tags: ${tags.join(', ')}` : false,
       (useSum && summary) ? `Premise, for tone only (do not illustrate it): ${summary}` : false,
       '',
-      'The look I want: modern, simple and graphic, like a minimalist poster. Simplicity matters more than detail.',
-      useRef ? 'I\'ve attached a reference cover. Match its simplicity, flat colour, layout and typography, but not its subject.' : false,
+      st.art ? 'The look I want: a considered, artistic piece with real visual interest, but calm and uncluttered, with one clear focal point.' : 'The look I want: modern, simple and graphic, like a minimalist poster. Simplicity matters more than detail.',
+      useRef ? (st.art ? 'I\'ve attached a reference cover. Match its restraint, colour sensibility, layout and typography, but not its subject.' : 'I\'ve attached a reference cover. Match its simplicity, flat colour, layout and typography, but not its subject.') : false,
       `- Style: ${st.desc}.`,
       `- Composition: ${st.comp}.`,
       `- Palette: ${pal}.`,
@@ -330,7 +447,7 @@ function build(){
     ].filter(x=>x!==false).join('\n');
   } else {
     out = [
-      'Minimalist book cover, portrait 5:8 (1600x2560)',
+      (st.art ? 'Artistic book cover' : 'Minimalist book cover') + ', portrait 5:8 (1600x2560)',
       st.desc,
       st.short,
       `subject drawn from the mood and the title "${title}", not the plot`,
