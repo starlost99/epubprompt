@@ -170,7 +170,7 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
       <div class="row">
         <label class="f notxt">Title look <small>Lettering style and where it sits.</small>
           <select id="titleLook"></select></label>
-        <label class="f notxt">Text colour <small>Optional. Blank avoids plain black.</small>
+        <label class="f notxt">Text colour <small>Optional. Blank lets the AI choose.</small>
           <input type="text" id="textColor" placeholder="e.g. cream"></label>
       </div>
       <label class="f notxt">Avoid <small>Anything you keep getting that you don't want.</small>
@@ -211,6 +211,10 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
           <button type="button" id="dl" disabled>Download epub with new cover</button>
           <span id="dlNote" role="status" aria-live="polite"></span>
         </div>
+      </div>
+
+      <div class="out">
+        <button type="button" id="newFic">Start a new fic</button>
       </div>
     </section>
   </div>
@@ -514,7 +518,7 @@ function build(){
   const withAuthor = showAuthor && author;
   const obj = v('object'), avoid = v('avoid'), tc = v('textColor');
   const ask = askFirst && !obj;
-  const tcPhrase = tc || (art ? 'choose a colour that contrasts clearly with the area behind it and suits the image' : 'choose a colour from the palette that contrasts clearly with the background, not plain black');
+  const tcPhrase = tc || (art ? 'choose a colour that contrasts clearly with the area behind it and suits the image' : 'choose whichever colour reads best and suits the design, from the palette or black, so long as it contrasts clearly with the background');
   const objLine = obj ? `- Main object: ${obj}. Make it the single focal point.`
     : ask ? '- Main object: the one I pick from your ideas.'
     : '- Main object: you choose. Brainstorm a few candidates tied to the title and mood, then pick the least obvious one that still fits.';
@@ -612,7 +616,7 @@ function build(){
       tags.length ? `mood: ${tags.slice(0,6).join(', ')}` : '',
       `palette: ${pal}`,
       faces ? 'no people, objects and places only' : '',
-      showTitle ? `title text "${title}" ${tp}${withAuthor ? `, author text "${author}" ${ap}` : ''}, text colour ${tc || 'from the palette, not plain black'}` : 'no text',
+      showTitle ? `title text "${title}" ${tp}${withAuthor ? `, author text "${author}" ${ap}` : ''}, text colour ${tc || 'whichever reads best, palette colour or black, clearly contrasting with the background'}` : 'no text',
       'no depiction of events',
       'wholesome, family-friendly, safe for work',
       NO + (avoid ? ', ' + avoid : '')
@@ -762,6 +766,24 @@ $('#dl').addEventListener('click', async () => {
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     dlMsg('Downloaded. If your reader still shows the old cover, re-import the book.');
   }catch(e){ dlMsg("Couldn't build the epub. " + e.message, true); }
+});
+
+// clear everything about the current fic, keep your style settings
+$('#newFic').addEventListener('click', () => {
+  EPUB.file = null; COVER = null; held = 0;
+  $('#file').value = ''; $('#coverFile').value = '';
+  const p = $('#coverPrev');
+  if(p.dataset.url) URL.revokeObjectURL(p.dataset.url);
+  p.removeAttribute('src'); delete p.dataset.url; p.hidden = true;
+  $('#coverName').textContent = ''; $('#coverPage').checked = false; $('#dl').disabled = true; dlMsg('');
+  ['title','author','fandom','tags','summary','object','prompt'].forEach(id => $('#'+id).value = '');
+  $('#useSum').checked = false; $('#askFirst').checked = false;
+  document.querySelector('input[name=imgMode][value=none]').checked = true; syncMode();
+  $('#note').textContent = ''; setMsg('');
+  $('#slotT').textContent = 'Drop an .epub here'; $('#slotS').textContent = 'or tap to choose one';
+  $('#drop').classList.remove('filled');
+  $('#panel').hidden = true;
+  window.scrollTo({top:0, behavior:'smooth'});
 });
 
 const drop = $('#drop');
