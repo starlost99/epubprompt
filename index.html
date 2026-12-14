@@ -108,10 +108,6 @@ button:active{transform:translateY(1px)}
 .card svg{display:block;width:100%;height:auto;aspect-ratio:5/8;border-radius:4px;box-shadow:0 8px 16px -10px var(--shadow)}
 .card[aria-pressed=true]{border-color:var(--btn2);background:color-mix(in srgb,var(--btn1) 12%,transparent)}
 .menu .hint{font-size:.85rem;margin:0}
-.tplrow{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}
-#tplImg{width:44px;aspect-ratio:5/8;object-fit:cover;border-radius:4px;box-shadow:0 8px 16px -10px var(--shadow)}
-#tplName{color:var(--muted);font-weight:400;font-size:.85rem;overflow-wrap:anywhere;min-width:0}
-button.ghost{background:var(--field);color:var(--ink);border:1px solid var(--line);box-shadow:none;padding:.45rem 1rem;font-size:.9rem}
 .dsg.off{opacity:.4}
 footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
 </style>
@@ -140,16 +136,8 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
       <label class="f dsg">Summary <small>Used for tone only, and only if ticked below.</small>
         <textarea id="summary" rows="4"></textarea></label>
 
-      <div class="f">
-        <span>Template cover <small>Optional. Pick a cover you love and the AI recreates it exactly, with this fic's title and author. Attach the same image to the AI along with the prompt.</small></span>
-        <div class="tplrow">
-          <button type="button" class="ghost" id="tplBtn">Choose template image</button>
-          <img id="tplImg" alt="Template cover preview" hidden>
-          <span id="tplName" hidden></span>
-          <button type="button" class="ghost" id="tplCopy" hidden>Copy image</button>
-          <button type="button" class="ghost" id="tplClear" hidden>Remove</button>
-          <input type="file" id="tplFile" accept="image/*" hidden aria-label="Choose a template cover image">
-        </div>
+      <div class="checks">
+        <label><input type="checkbox" id="tplMode"> I'll attach a cover to recreate exactly <small>(only the title and author change; the options below are ignored)</small></label>
       </div>
 
       <div class="row">
@@ -158,7 +146,7 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
             <option value="chat">A chat AI that makes images (full brief)</option>
             <option value="image">An image model (short prompt)</option>
           </select></label>
-        <div class="f dsg"><span>Style</span><button type="button" id="styleBtn" class="pick" aria-expanded="false" aria-controls="styleMenu"><span id="styleThumb"></span><span id="styleName"></span></button><input type="hidden" id="style" value="flat"></div>
+        <div class="f dsg"><span>Style</span><button type="button" id="styleBtn" class="pick" aria-expanded="false" aria-controls="styleMenu"><span id="styleThumb"></span><span id="styleName"></span></button><input type="hidden" id="style" value="auto"></div>
       </div>
       <div id="styleMenu" class="menu dsg" hidden></div>
       <label class="f dsg">Colours <small>Optional, e.g. "pink, red, navy". Blank lets the style choose.</small>
@@ -204,10 +192,11 @@ const STYLES = {
     desc:'flat vector poster illustration, solid flat colours, crisp clean edges',
     comp:'one solid flat background colour fills the whole cover, with one single bold, iconic object as the focal point, placed off-centre with lots of empty space around it',
     short:'solid flat colour background, one bold iconic object off-centre, lots of negative space'},
-  surprise:{label:'Surprise me (AI picks)',
-    desc:'a modern minimalist design approach of your choosing (for example flat vector, negative space, a visual pun, colour planes or bold type), whichever best suits the mood',
-    comp:'choose the one approach that best suits the mood, then execute a single clean idea with lots of empty space and no more than three colours',
-    short:'one clean minimalist idea, approach chosen to suit the mood, lots of empty space'},
+  auto:{auto:true,label:'Let the AI choose',
+    desc:'a visual style of your choosing that best suits the title and mood, for example flat vector, negative space, a visual pun, a risograph print, gouache, an impressionist painting or a still life, committed to fully',
+    comp:'pick the one approach that best suits the title and mood, then execute a single clear idea with one focal point, a calm uncluttered layout and a considered amount of detail',
+    pal:'a limited palette of three to five harmonious colours chosen to suit the mood',
+    short:'visual style chosen by you to suit the title and mood, one clear idea, one focal point, uncluttered'},
   concept:{label:'Clever visual pun',
     desc:'clever conceptual book-cover design in the tradition of classic modern graphic design, one witty visual idea in flat colour',
     comp:'a single witty visual metaphor made from one simple object that doubles as something else, or two simple things merged into one surprising image. The idea must come from the title or the mood, never the plot. It should read instantly, with flat colour and lots of empty space',
@@ -324,7 +313,7 @@ const T = (x,y,c,t='Low Tide',sz=12,a='') => `<text x="${x}" y="${y}" fill="${c}
 const R = (c) => `<rect width="104" height="166" fill="${c}"/>`;
 const PV = {
   flat: R('#f2a0c6')+T(8,22,'#1d1b45')+'<circle cx="66" cy="112" r="26" fill="#e0281f"/><circle cx="66" cy="112" r="10" fill="#1d1b45"/><rect x="62" y="78" width="8" height="8" fill="#1d1b45"/>',
-  surprise: R('#ffe08a')+T(8,22,'#3b2a00')+T(52,122,'#3b2a00','?',84,'text-anchor="middle"'),
+  auto: R('#ffe08a')+T(8,22,'#3b2a00')+T(52,122,'#3b2a00','?',84,'text-anchor="middle"'),
   concept: R('#f7e3c1')+T(8,22,'#12365a')+'<path d="M36 100 Q44 94 52 100 T68 100 L63 132 L41 132 Z" fill="#2f7fc1"/><polygon points="50,82 50,98 60,98" fill="#fff"/><path d="M33 70 L71 70 L63 132 L41 132 Z" fill="none" stroke="#12365a" stroke-width="3" stroke-linejoin="round"/>',
   negative: R('#f26a5b')+T(8,22,'#12365a')+'<rect x="22" y="56" width="60" height="78" fill="#12365a"/><polygon points="50,68 50,110 72,110" fill="#f26a5b"/><path d="M30 118 L74 118 L68 127 L36 127 Z" fill="#f26a5b"/>',
   swiss: R('#ecebe6')+T(8,24,'#111','Low',14)+T(8,42,'#111','Tide',14)+'<circle cx="80" cy="152" r="46" fill="#e03a2e"/>',
@@ -354,7 +343,7 @@ const PV = {
 const prev = k => `<svg viewBox="0 0 104 166" aria-hidden="true" focusable="false">${PV[k]}</svg>`;
 const E = Object.entries(STYLES);
 const grp = (label, list) => `<h3>${label}</h3><div class="cards">${list.map(([k,o]) => `<button type="button" class="card" data-k="${k}" aria-pressed="false">${prev(k)}<span>${o.label}</span></button>`).join('')}</div>`;
-$('#styleMenu').innerHTML = grp('Modern and minimal', E.filter(([,o]) => !o.art)) + grp('Artistic and painterly', E.filter(([,o]) => o.art)) + '<p class="hint">Previews are rough sketches of each look. The AI will make something more polished.</p>';
+$('#styleMenu').innerHTML = grp('Not sure?', E.filter(([,o]) => o.auto)) + grp('Modern and minimal', E.filter(([,o]) => !o.art && !o.auto)) + grp('Artistic and painterly', E.filter(([,o]) => o.art)) + '<p class="hint">Previews are rough sketches of each look. The AI will make something more polished.</p>';
 function toggleMenu(open){ const m=$('#styleMenu'); m.hidden = !open; $('#styleBtn').setAttribute('aria-expanded', String(open)); }
 function pickStyle(k, quiet){
   $('#style').value = k;
@@ -366,41 +355,17 @@ function pickStyle(k, quiet){
 $('#styleBtn').addEventListener('click', () => toggleMenu($('#styleMenu').hidden));
 $('#styleMenu').addEventListener('click', e => { const c = e.target.closest('.card'); if(!c) return; pickStyle(c.dataset.k); toggleMenu(false); $('#styleBtn').focus(); });
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#styleMenu').hidden){ toggleMenu(false); $('#styleBtn').focus(); } });
-pickStyle('flat', true);
+pickStyle('auto', true);
 // tags that hint at plot, or at content that shouldn't be pictured on a cover
 const HOLD = /death|dies|\bdie\b|dead|kill|murder|spoiler|ending|reveal|twist|betray|suicid|rape|non-?con|abuse|torture|pregnan|\bau\b.*(reveal)/i;
 const SENSITIVE = /\bsex(ual|ually|y)?\b|\bsmut|\bporn|erotic|\bexplicit\b|nsfw|\blemon\b|\blime\b|\bkink|bdsm|\bnude|\bnaked|\boral\b|\banal\b|orgasm|\bfuck|\bcock\b|\bdick\b|pussy|\bcum\b|\bbreeding\b|\bknotting\b|omegaverse|alpha\/(beta\/)?omega|dub-?con|bondage|spank|masturbat|sensual|seduc|arous|\blust|\bpwp\b|handjob|blowjob|threesome|lingerie|\bnipple|\bgenital|\bpenis|\bvagina|\bbreasts?\b/i;
 let held = 0;
 
-// template cover: the user attaches the same image to the AI; the page only builds the prompt
-let tpl = null, tplUrl = '';
-function setTpl(file){
-  if(tplUrl){ URL.revokeObjectURL(tplUrl); tplUrl = ''; }
-  tpl = file || null;
-  if(tpl){ tplUrl = URL.createObjectURL(tpl); $('#tplImg').src = tplUrl; $('#tplName').textContent = tpl.name; }
-  ['tplImg','tplName','tplCopy','tplClear'].forEach(id => $('#'+id).hidden = !tpl);
-  $('#tplBtn').textContent = tpl ? 'Change template' : 'Choose template image';
-  document.querySelectorAll('.dsg').forEach(el => { el.inert = !!tpl; el.classList.toggle('off', !!tpl); });
-  if(tpl) toggleMenu(false);
-  build();
-}
-$('#tplBtn').addEventListener('click', () => $('#tplFile').click());
-$('#tplFile').addEventListener('change', e => {
-  const f = e.target.files[0]; e.target.value = '';
-  if(!f) return;
-  if(f.type.startsWith('image/')) setTpl(f); else setMsg("That doesn't look like an image.", true);
-});
-$('#tplClear').addEventListener('click', () => setTpl(null));
-$('#tplCopy').addEventListener('click', async () => {
-  try{
-    const bmp = await createImageBitmap(tpl);
-    const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
-    c.getContext('2d').drawImage(bmp, 0, 0);
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
-    setMsg('Image copied. Paste it into the AI chat with the prompt.');
-  }catch(e){ setMsg("Couldn't copy the image. Attach the file to the chat yourself.", true); }
-  setTimeout(() => setMsg(''), 2500);
+// template mode: the user attaches the cover to the AI themselves; this just switches the prompt
+$('#tplMode').addEventListener('change', () => {
+  const on = $('#tplMode').checked;
+  document.querySelectorAll('.dsg').forEach(el => { el.inert = on; el.classList.toggle('off', on); });
+  if(on) toggleMenu(false);
 });
 
 function setMsg(t, err){ const m=$('#msg'); m.textContent=t||''; m.className=err?'err':''; }
@@ -475,6 +440,7 @@ function build(){
   const flagged = SENSITIVE.test(title) || SENSITIVE.test(fandom);
   const st = STYLES[v('style')];
   const pal = v('palette') || st.pal || 'three colours at most: one solid background colour chosen to suit the mood, one bold main colour and one dark ink colour';
+  const tpl = $('#tplMode').checked;
   const faces=$('#faces').checked, showTitle=$('#showTitle').checked, showAuthor=$('#showAuthor').checked, useSum=$('#useSum').checked, useRef=$('#ref').checked, askFirst=$('#askFirst').checked;
   const withAuthor = showAuthor && author;
   const obj = v('object'), avoid = v('avoid'), tc = v('textColor');
@@ -528,8 +494,8 @@ function build(){
       tags.length ? `Mood and genre cues from the author's tags: ${tags.join(', ')}` : false,
       (useSum && summary) ? `Premise, for tone only (do not illustrate it): ${summary}` : false,
       '',
-      st.art ? 'The look I want: a considered, artistic piece with real visual interest, but calm and uncluttered, with one clear focal point.' : 'The look I want: modern, simple and graphic, like a minimalist poster. Simplicity matters more than detail.',
-      useRef ? (st.art ? 'I\'ve attached a reference cover. Match its restraint, colour sensibility, layout and typography, but not its subject.' : 'I\'ve attached a reference cover. Match its simplicity, flat colour, layout and typography, but not its subject.') : false,
+      st.auto ? 'The look I want: you choose the visual style that best suits the title and mood. It can be modern and graphic or painterly, but pick one approach and commit to it. Keep it calm and uncluttered, with one clear focal point.' : st.art ? 'The look I want: a considered, artistic piece with real visual interest, but calm and uncluttered, with one clear focal point.' : 'The look I want: modern, simple and graphic, like a minimalist poster. Simplicity matters more than detail.',
+      useRef ? (st.art || st.auto ? 'I\'ve attached a reference cover. Match its restraint, colour sensibility, layout and typography, but not its subject.' : 'I\'ve attached a reference cover. Match its simplicity, flat colour, layout and typography, but not its subject.') : false,
       `- Style: ${st.desc}.`,
       `- Composition: ${st.comp}.`,
       objLine,
@@ -547,7 +513,7 @@ function build(){
     ].filter(x=>x!==false).join('\n');
   } else {
     out = [
-      (st.art ? 'Artistic book cover' : 'Minimalist book cover') + ', portrait 5:8 (1600x2560)',
+      (st.auto ? 'Book cover' : st.art ? 'Artistic book cover' : 'Minimalist book cover') + ', portrait 5:8 (1600x2560)',
       st.desc,
       st.short,
       obj ? `main subject: ${obj}` : `subject drawn from the mood and the title "${title}", not the plot`,
