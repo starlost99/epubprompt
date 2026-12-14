@@ -108,6 +108,11 @@ button:active{transform:translateY(1px)}
 .card svg{display:block;width:100%;height:auto;aspect-ratio:5/8;border-radius:4px;box-shadow:0 8px 16px -10px var(--shadow)}
 .card[aria-pressed=true]{border-color:var(--btn2);background:color-mix(in srgb,var(--btn1) 12%,transparent)}
 .menu .hint{font-size:.85rem;margin:0}
+.tplrow{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}
+#tplImg{width:44px;aspect-ratio:5/8;object-fit:cover;border-radius:4px;box-shadow:0 8px 16px -10px var(--shadow)}
+#tplName{color:var(--muted);font-weight:400;font-size:.85rem;overflow-wrap:anywhere;min-width:0}
+button.ghost{background:var(--field);color:var(--ink);border:1px solid var(--line);box-shadow:none;padding:.45rem 1rem;font-size:.9rem}
+.dsg.off{opacity:.4}
 footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
 </style>
 </head>
@@ -130,10 +135,22 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
         <label class="f">Author <input type="text" id="author"></label>
       </div>
       <label class="f">Fandom <input type="text" id="fandom"></label>
-      <label class="f">Mood tags <small>Comma separated. Possible spoilers were held back; see below.</small>
+      <label class="f dsg">Mood tags <small>Comma separated. Possible spoilers were held back; see below.</small>
         <textarea id="tags" rows="3"></textarea></label>
-      <label class="f">Summary <small>Used for tone only, and only if ticked below.</small>
+      <label class="f dsg">Summary <small>Used for tone only, and only if ticked below.</small>
         <textarea id="summary" rows="4"></textarea></label>
+
+      <div class="f">
+        <span>Template cover <small>Optional. Pick a cover you love and the AI recreates it exactly, with this fic's title and author. Attach the same image to the AI along with the prompt.</small></span>
+        <div class="tplrow">
+          <button type="button" class="ghost" id="tplBtn">Choose template image</button>
+          <img id="tplImg" alt="Template cover preview" hidden>
+          <span id="tplName" hidden></span>
+          <button type="button" class="ghost" id="tplCopy" hidden>Copy image</button>
+          <button type="button" class="ghost" id="tplClear" hidden>Remove</button>
+          <input type="file" id="tplFile" accept="image/*" hidden aria-label="Choose a template cover image">
+        </div>
+      </div>
 
       <div class="row">
         <label class="f">Prompt for
@@ -141,17 +158,28 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
             <option value="chat">A chat AI that makes images (full brief)</option>
             <option value="image">An image model (short prompt)</option>
           </select></label>
-        <div class="f"><span>Style</span><button type="button" id="styleBtn" class="pick" aria-expanded="false" aria-controls="styleMenu"><span id="styleThumb"></span><span id="styleName"></span></button><input type="hidden" id="style" value="flat"></div>
+        <div class="f dsg"><span>Style</span><button type="button" id="styleBtn" class="pick" aria-expanded="false" aria-controls="styleMenu"><span id="styleThumb"></span><span id="styleName"></span></button><input type="hidden" id="style" value="flat"></div>
       </div>
-      <div id="styleMenu" class="menu" hidden></div>
-      <label class="f">Palette <small>Optional, e.g. "pink, red, navy". Blank lets the style choose.</small>
+      <div id="styleMenu" class="menu dsg" hidden></div>
+      <label class="f dsg">Colours <small>Optional, e.g. "pink, red, navy". Blank lets the style choose.</small>
         <input type="text" id="palette"></label>
+      <div class="row dsg">
+        <label class="f">Main object <small>Optional. Blank lets the AI choose.</small>
+          <input type="text" id="object" placeholder="e.g. a lighthouse"></label>
+        <label class="f">Text colour <small>Optional. Blank avoids plain black.</small>
+          <input type="text" id="textColor" placeholder="e.g. cream"></label>
+      </div>
+      <label class="f dsg">Avoid <small>Anything you keep getting that you don't want.</small>
+        <input type="text" id="avoid" placeholder="e.g. cassette tapes, pink background"></label>
 
       <div class="checks">
         <label><input type="checkbox" id="showTitle" checked> Put the title on the cover</label>
         <label><input type="checkbox" id="showAuthor" checked> Add the author's name too</label>
+      </div>
+      <div class="checks dsg">
         <label><input type="checkbox" id="faces" checked> No people (objects and places only)</label>
         <label><input type="checkbox" id="useSum"> Include the summary (tone only)</label>
+        <label><input type="checkbox" id="askFirst"> Ask me to pick the object first (the AI suggests 6 ideas)</label>
         <label><input type="checkbox" id="ref"> I'll attach a reference cover image</label>
       </div>
 
@@ -344,6 +372,37 @@ const HOLD = /death|dies|\bdie\b|dead|kill|murder|spoiler|ending|reveal|twist|be
 const SENSITIVE = /\bsex(ual|ually|y)?\b|\bsmut|\bporn|erotic|\bexplicit\b|nsfw|\blemon\b|\blime\b|\bkink|bdsm|\bnude|\bnaked|\boral\b|\banal\b|orgasm|\bfuck|\bcock\b|\bdick\b|pussy|\bcum\b|\bbreeding\b|\bknotting\b|omegaverse|alpha\/(beta\/)?omega|dub-?con|bondage|spank|masturbat|sensual|seduc|arous|\blust|\bpwp\b|handjob|blowjob|threesome|lingerie|\bnipple|\bgenital|\bpenis|\bvagina|\bbreasts?\b/i;
 let held = 0;
 
+// template cover: the user attaches the same image to the AI; the page only builds the prompt
+let tpl = null, tplUrl = '';
+function setTpl(file){
+  if(tplUrl){ URL.revokeObjectURL(tplUrl); tplUrl = ''; }
+  tpl = file || null;
+  if(tpl){ tplUrl = URL.createObjectURL(tpl); $('#tplImg').src = tplUrl; $('#tplName').textContent = tpl.name; }
+  ['tplImg','tplName','tplCopy','tplClear'].forEach(id => $('#'+id).hidden = !tpl);
+  $('#tplBtn').textContent = tpl ? 'Change template' : 'Choose template image';
+  document.querySelectorAll('.dsg').forEach(el => { el.inert = !!tpl; el.classList.toggle('off', !!tpl); });
+  if(tpl) toggleMenu(false);
+  build();
+}
+$('#tplBtn').addEventListener('click', () => $('#tplFile').click());
+$('#tplFile').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if(!f) return;
+  if(f.type.startsWith('image/')) setTpl(f); else setMsg("That doesn't look like an image.", true);
+});
+$('#tplClear').addEventListener('click', () => setTpl(null));
+$('#tplCopy').addEventListener('click', async () => {
+  try{
+    const bmp = await createImageBitmap(tpl);
+    const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+    c.getContext('2d').drawImage(bmp, 0, 0);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+    setMsg('Image copied. Paste it into the AI chat with the prompt.');
+  }catch(e){ setMsg("Couldn't copy the image. Attach the file to the chat yourself.", true); }
+  setTimeout(() => setMsg(''), 2500);
+});
+
 function setMsg(t, err){ const m=$('#msg'); m.textContent=t||''; m.className=err?'err':''; }
 
 async function readEpub(file){
@@ -415,18 +474,53 @@ function build(){
   if(summary){ summary = (summary.match(/[^.!?]+[.!?]*\s*/g) || [summary]).filter(x => !SENSITIVE.test(x) || (dropped++, false)).join('').trim(); }
   const flagged = SENSITIVE.test(title) || SENSITIVE.test(fandom);
   const st = STYLES[v('style')];
-  const pal = v('palette') || st.pal || 'three colours at most: one solid background colour, one bold main colour and one dark ink colour';
-  const faces=$('#faces').checked, showTitle=$('#showTitle').checked, showAuthor=$('#showAuthor').checked, useSum=$('#useSum').checked, useRef=$('#ref').checked;
+  const pal = v('palette') || st.pal || 'three colours at most: one solid background colour chosen to suit the mood, one bold main colour and one dark ink colour';
+  const faces=$('#faces').checked, showTitle=$('#showTitle').checked, showAuthor=$('#showAuthor').checked, useSum=$('#useSum').checked, useRef=$('#ref').checked, askFirst=$('#askFirst').checked;
   const withAuthor = showAuthor && author;
+  const obj = v('object'), avoid = v('avoid'), tc = v('textColor');
+  const ask = askFirst && !obj;
+  const tcPhrase = tc || 'choose a colour from the palette that contrasts clearly with the background, not plain black';
+  const objLine = obj ? `- Main object: ${obj}. Make it the single focal point.`
+    : ask ? '- Main object: the one I pick from your ideas.'
+    : '- Main object: you choose. Brainstorm a few candidates tied to the title and mood, then pick the least obvious one that still fits.';
   const NO = 'no crumpled paper or paper texture, no film grain or noise overlay, no underlines or decorative lines, no stars, sparkles or glitter, no borders or frames, no glow, no vignette, no busy background, no clutter';
   const tp = st.tp || 'large at the top left in a bold, clean, modern sans-serif, broken over two lines if it is long';
   const ap = st.ap || 'small at the bottom left in the same typeface';
   const text = showTitle
-    ? `Typography: set the title "${title}" ${tp}${withAuthor ? `, and the author name "${author}" ${ap}` : ''}. Spell it exactly. No other text anywhere.`
+    ? `Typography: set the title "${title}" ${tp}${withAuthor ? `, and the author name "${author}" ${ap}` : ''}. Text colour: ${tcPhrase}. Spell it exactly. No other text anywhere.`
     : 'No text, lettering, logos or watermarks anywhere.';
   let out;
-  if($('#format').value==='chat'){
+  if(tpl){
+    const textRules = showTitle ? [
+      `- Replace the title with "${title}". Keep the original lettering: the same typeface, weight, colour, effects and placement. If the new title is longer or shorter, re-break the lines and scale it to fit the same area, and keep any per-word colour or size emphasis in the same pattern.`,
+      withAuthor ? `- Replace the author name with "${author}", in the same style and position as the original author name.` : '- Remove the original author name and fill the space with the surrounding artwork.',
+      '- Spell the text exactly. No other text anywhere.'
+    ] : ['- Remove the title and any author name and fill the space with the surrounding artwork, so the cover has no text at all.'];
+    if($('#format').value==='chat'){
+      out = [
+        'I\'ve attached a cover image that I love. Please recreate it as exactly as you can, changing only the text.',
+        '',
+        '- Keep everything else identical: the illustration, every object and where it sits, the colours, textures, background, lighting and overall style. Don\'t add, remove, redraw or "improve" anything.',
+        ...textRules,
+        '- Size: portrait, exactly 1600 x 2560 px (5:8 ratio). If the attached image has a different ratio, don\'t stretch or squash it. Extend the background and scenery naturally, or trim empty edges, so everything important stays, and keep the text away from the edges.',
+        '- Use only the attached image as reference and ignore any other covers made earlier in this chat.',
+        '',
+        'Make the image directly and give me just the finished cover.'
+      ].join('\n');
+    } else {
+      out = [
+        'Recreate the attached cover image exactly, same illustration, objects, colours, composition, textures and style, portrait 5:8 (1600x2560)',
+        'if the ratio differs, extend the background instead of stretching',
+        showTitle ? `replace the title text with "${title}" in the same lettering style, colour and placement` : 'remove all text',
+        showTitle ? (withAuthor ? `replace the author text with "${author}" in the same style and position` : 'remove the author text') : '',
+        showTitle ? 'no other text' : '',
+        'no other changes'
+      ].filter(Boolean).join(', ') + '.';
+    }
+  } else if($('#format').value==='chat'){
     out = [
+      ask ? 'Before you make anything, suggest 6 different ideas for the main object, one short line each. Make them different in kind and tied to the title and mood. Then wait for me to pick one. Once I pick, make the cover from the brief below.' : false,
+      ask ? '' : false,
       'Please design and generate a book cover for a fanfiction I\'m reading. Make the image directly: portrait, exactly 1600 x 2560 px (5:8 ratio). If you can\'t hit that size exactly, keep the 5:8 ratio.',
       '',
       `Title: "${title}"` + (author ? ` by ${author}` : ''),
@@ -438,9 +532,11 @@ function build(){
       useRef ? (st.art ? 'I\'ve attached a reference cover. Match its restraint, colour sensibility, layout and typography, but not its subject.' : 'I\'ve attached a reference cover. Match its simplicity, flat colour, layout and typography, but not its subject.') : false,
       `- Style: ${st.desc}.`,
       `- Composition: ${st.comp}.`,
+      objLine,
       `- Palette: ${pal}.`,
       `- ${text}`,
-      `- Avoid: ${NO}.`,
+      `- Avoid: ${NO}${avoid ? ', ' + avoid : ''}.`,
+      useRef ? false : '- Treat this as a new brief: ignore any covers made earlier in this chat and any images I shared before.',
       '',
       'Spoiler-free rules, because I want the cover to give nothing away:',
       '- Do not depict any plot event, reveal, injury, death or ending, and nothing that hints at what happens.',
@@ -454,20 +550,21 @@ function build(){
       (st.art ? 'Artistic book cover' : 'Minimalist book cover') + ', portrait 5:8 (1600x2560)',
       st.desc,
       st.short,
-      `subject drawn from the mood and the title "${title}", not the plot`,
+      obj ? `main subject: ${obj}` : `subject drawn from the mood and the title "${title}", not the plot`,
       tags.length ? `mood: ${tags.slice(0,6).join(', ')}` : '',
       `palette: ${pal}`,
       faces ? 'no people, objects and places only' : '',
-      showTitle ? `title text "${title}" ${tp}${withAuthor ? `, author text "${author}" ${ap}` : ''}` : 'no text',
+      showTitle ? `title text "${title}" ${tp}${withAuthor ? `, author text "${author}" ${ap}` : ''}, text colour ${tc || 'from the palette, not plain black'}` : 'no text',
       'no depiction of events',
       'wholesome, family-friendly, safe for work',
-      NO
+      NO + (avoid ? ', ' + avoid : '')
     ].filter(Boolean).join(', ') + '.';
   }
   $('#prompt').value = out;
   const notes = [];
-  if(held) notes.push(`${held} tag${held>1?'s':''} held back as possible spoilers or explicit terms.`);
-  if(dropped) notes.push(`${dropped} possibly explicit tag${dropped>1?'s or sentences':' or sentence'} removed.`);
+  if(tpl) notes.push('Attach the template image to the AI along with this prompt.');
+  if(!tpl && held) notes.push(`${held} tag${held>1?'s':''} held back as possible spoilers or explicit terms.`);
+  if(!tpl && dropped) notes.push(`${dropped} possibly explicit tag${dropped>1?'s or sentences':' or sentence'} removed.`);
   if(flagged) notes.push('Your title or fandom has a word some image filters flag. If the AI refuses, untick "Put the title on the cover".');
   $('#note').textContent = notes.join(' ');
 }
