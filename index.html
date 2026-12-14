@@ -127,14 +127,7 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
             <option value="image">An image model (short prompt)</option>
           </select></label>
         <label class="f">Style
-          <select id="style">
-            <option value="flat">Flat vector poster</option>
-            <option value="riso">Two-colour riso</option>
-            <option value="swiss">Swiss modernist</option>
-            <option value="geometric">Bold geometric</option>
-            <option value="midcentury">Mid-century modern</option>
-            <option value="line">Single-line illustration</option>
-          </select></label>
+          <select id="style"></select></label>
       </div>
       <label class="f">Palette <small>Optional, e.g. "pink, red, navy". Blank means 3 colours max.</small>
         <input type="text" id="palette"></label>
@@ -164,13 +157,71 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
 <script>
 const $ = s => document.querySelector(s);
 const STYLES = {
-  flat:'flat vector poster illustration, solid flat colours, crisp clean edges',
-  riso:'two-colour risograph-style print look, flat overprinted shapes, very clean',
-  swiss:'Swiss modernist graphic design, strict grid, one simple geometric form, strong typographic hierarchy',
-  geometric:'bold geometric shapes, flat colour blocks, modern graphic design',
-  midcentury:'mid-century modern graphic style, simple flat shapes, limited palette',
-  line:'single-weight line illustration on a solid colour field, minimal'
+  flat:{label:'Flat vector poster',
+    desc:'flat vector poster illustration, solid flat colours, crisp clean edges',
+    comp:'one solid flat background colour fills the whole cover, with one single bold, iconic object as the focal point, placed off-centre with lots of empty space around it',
+    short:'solid flat colour background, one bold iconic object off-centre, lots of negative space'},
+  surprise:{label:'Surprise me (AI picks)',
+    desc:'a modern minimalist design approach of your choosing (for example flat vector, negative space, a visual pun, colour planes or bold type), whichever best suits the mood',
+    comp:'choose the one approach that best suits the mood, then execute a single clean idea with lots of empty space and no more than three colours',
+    short:'one clean minimalist idea, approach chosen to suit the mood, lots of empty space'},
+  concept:{label:'Clever visual pun',
+    desc:'clever conceptual book-cover design in the tradition of classic modern graphic design, one witty visual idea in flat colour',
+    comp:'a single witty visual metaphor made from one simple object that doubles as something else, or two simple things merged into one surprising image. The idea must come from the title or the mood, never the plot. It should read instantly, with flat colour and lots of empty space',
+    short:'one witty visual metaphor, a simple object that doubles as something else, instantly readable, lots of empty space'},
+  negative:{label:'Negative space',
+    desc:'negative-space graphic design with flat shapes and a very limited palette',
+    comp:'the main image is formed by the empty space between or inside flat colour shapes, so a second shape appears when you look twice, drawn from the mood or the title',
+    short:'image formed by negative space between flat shapes, a hidden second shape, very limited palette'},
+  swiss:{label:'Swiss modernist',
+    desc:'Swiss modernist graphic design, strict grid, one simple geometric form',
+    comp:'strict grid layout, one simple geometric form or a single cropped object, asymmetric balance, generous margins',
+    tp:'large in a bold grotesque sans-serif, aligned to the grid at the top left',
+    short:'strict grid, one simple geometric form, asymmetric balance, generous margins'},
+  geometric:{label:'Bold geometric',
+    desc:'bold geometric shapes, flat colour blocks, modern graphic design',
+    comp:'a few large overlapping geometric shapes in flat colour that suggest an object or a mood, with crisp edges and room to breathe',
+    short:'a few large overlapping flat geometric shapes suggesting one object or mood, crisp edges, room to breathe'},
+  cutshapes:{label:'Cut shapes',
+    desc:'clean flat cut-shape collage in the spirit of Matisse cut-outs, sharp edges, perfectly smooth colour',
+    comp:'a handful of large hard-edged flat shapes layered to suggest one simple object or scene on a solid colour background, smooth and modern',
+    short:'a handful of large hard-edged flat cut shapes forming one simple object, smooth colour'},
+  planes:{label:'Colour-plane scene',
+    desc:'minimal flat scene built from geometric colour planes',
+    comp:'a calm scene built from three or four flat colour planes, such as a horizon, a wall or a window, with one small detail that sets the mood and lots of quiet space',
+    short:'calm scene of three or four flat colour planes, one small mood-setting detail, quiet space'},
+  pattern:{label:'Pattern, one odd one out',
+    desc:'flat graphic pattern design',
+    comp:'a neat grid or row of identical simple shapes in one colour, with exactly one that is different in colour, size or shape. A quiet, clever idea inspired by the mood, never the plot',
+    short:'neat grid of identical simple shapes with exactly one different, quiet clever idea'},
+  still:{label:'Minimal still life',
+    desc:'minimal editorial still-life photograph, soft studio light, smooth seamless backdrop',
+    comp:'a single everyday object photographed on a smooth seamless solid-colour backdrop, one hard directional light casting a clean shadow, lots of empty space, styled like a modern magazine cover',
+    short:'single object photographed on a seamless solid-colour backdrop, hard directional light, clean shadow, lots of empty space'},
+  riso:{label:'Two-colour riso',
+    desc:'two-colour risograph-style print look, flat overprinted shapes, very clean',
+    comp:'two inks only, overprinting where they overlap, built from a few simple bold shapes with plenty of empty space',
+    short:'two ink colours only, overprinted flat shapes, lots of empty space'},
+  midcentury:{label:'Mid-century modern',
+    desc:'mid-century modern graphic style, simple flat shapes, limited palette',
+    comp:'a single stylised object drawn with simple flat shapes on a solid colour background, with lots of space around it',
+    short:'single stylised object from simple flat shapes, solid colour background, lots of space'},
+  line:{label:'Single-line illustration',
+    desc:'single-weight line illustration on a solid colour field, minimal',
+    comp:'one object drawn in a single continuous line of even weight on a solid colour background, with lots of empty space',
+    short:'one object in a single continuous even line on a solid colour background, lots of empty space'},
+  specimen:{label:'Specimen plate',
+    desc:'fine-line engraving-style illustration of one object, like a scientific plate, on a smooth solid colour background',
+    comp:'one object drawn in fine detailed linework, centred and fairly small, on a smooth solid colour background with lots of empty space, no frame and no labels',
+    short:'one object in fine engraving-style linework, centred and small, smooth solid colour background, no frame, no labels'},
+  type:{label:'Type-led',
+    desc:'typographic book cover design where the lettering is the artwork',
+    comp:'the title itself is the main visual, set huge and slightly cropped or stacked in a single bold typeface on a solid colour background, with at most one tiny graphic detail',
+    tp:'very large, stacked over several lines, filling most of the cover in a single bold modern typeface',
+    ap:'small at the bottom in the same typeface',
+    short:'the title lettering is the main visual, huge, stacked and slightly cropped, one typeface, solid colour background'}
 };
+$('#style').innerHTML = Object.entries(STYLES).map(([k,o]) => `<option value="${k}">${o.label}</option>`).join('');
 // tags that hint at plot, or at content that shouldn't be pictured on a cover
 const HOLD = /death|dies|\bdie\b|dead|kill|murder|spoiler|ending|reveal|twist|betray|suicid|rape|non-?con|abuse|torture|pregnan|\bau\b.*(reveal)/i;
 let held = 0;
@@ -242,13 +293,15 @@ function build(){
   const v = id => $('#'+id).value.trim();
   const title=v('title'), author=v('author'), fandom=v('fandom'), summary=v('summary');
   const tags = v('tags').split(',').map(x=>x.trim()).filter(Boolean);
-  const style = STYLES[v('style')];
+  const st = STYLES[v('style')];
   const pal = v('palette') || 'three colours at most: one solid background colour, one bold main colour and one dark ink colour';
   const faces=$('#faces').checked, showTitle=$('#showTitle').checked, showAuthor=$('#showAuthor').checked, useSum=$('#useSum').checked, useRef=$('#ref').checked;
   const withAuthor = showAuthor && author;
   const NO = 'no crumpled or textured paper, no grain, no underlines or decorative lines, no stars, sparkles or glitter, no borders or frames, no glow, no vignette, no busy background, no clutter';
+  const tp = st.tp || 'large at the top left in a bold, clean, modern sans-serif, broken over two lines if it is long';
+  const ap = st.ap || 'small at the bottom left in the same typeface';
   const text = showTitle
-    ? `Typography: set the title "${title}" large at the top left in a bold, clean, modern sans-serif, broken over two lines if it is long${withAuthor ? `, and the author name "${author}" small at the bottom left in the same typeface` : ''}. Spell it exactly. No other text anywhere.`
+    ? `Typography: set the title "${title}" ${tp}${withAuthor ? `, and the author name "${author}" ${ap}` : ''}. Spell it exactly. No other text anywhere.`
     : 'No text, lettering, logos or watermarks anywhere.';
   let out;
   if($('#format').value==='chat'){
@@ -262,15 +315,15 @@ function build(){
       '',
       'The look I want: modern, simple and graphic, like a minimalist poster. Simplicity matters more than detail.',
       useRef ? 'I\'ve attached a reference cover. Match its simplicity, flat colour, layout and typography, but not its subject.' : false,
-      `- Style: ${style}.`,
-      '- Composition: one solid flat background colour fills the whole cover, with one single bold, iconic object or simple shape as the focal point, placed off-centre with lots of empty space around it.',
+      `- Style: ${st.desc}.`,
+      `- Composition: ${st.comp}.`,
       `- Palette: ${pal}.`,
       `- ${text}`,
       `- Avoid: ${NO}.`,
       '',
       'Spoiler-free rules, because I want the cover to give nothing away:',
       '- Do not depict any plot event, reveal, injury, death or ending, and nothing that hints at what happens.',
-      '- Pick an object or symbol that suits the mood or the title, not the story.',
+      '- Take the visual idea from the mood or the title, not from the story.',
       faces ? '- No faces and no likenesses of canon characters.' : false,
       '- Keep it suitable for all audiences.',
       'If a tag or the premise could point to a plot twist, ignore it and go by the overall mood.'
@@ -278,13 +331,13 @@ function build(){
   } else {
     out = [
       'Minimalist book cover, portrait 5:8 (1600x2560)',
-      style,
-      'one solid flat colour background',
-      `one bold iconic object inspired by the mood and the title "${title}", off-centre, lots of negative space`,
+      st.desc,
+      st.short,
+      `subject drawn from the mood and the title "${title}", not the plot`,
       tags.length ? `mood: ${tags.slice(0,6).join(', ')}` : '',
       `palette: ${pal}`,
       faces ? 'no people, no faces' : '',
-      showTitle ? `large bold clean sans-serif title text "${title}" at top left${withAuthor ? `, small author text "${author}" at bottom left` : ''}` : 'no text',
+      showTitle ? `title text "${title}" ${tp}${withAuthor ? `, author text "${author}" ${ap}` : ''}` : 'no text',
       'no depiction of events',
       NO
     ].filter(Boolean).join(', ') + '.';
