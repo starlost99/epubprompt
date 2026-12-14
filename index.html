@@ -150,8 +150,8 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
       <div class="checks">
         <label><input type="checkbox" id="showTitle" checked> Put the title on the cover</label>
         <label><input type="checkbox" id="showAuthor" checked> Add the author's name too</label>
-        <label><input type="checkbox" id="faces" checked> No faces or character likenesses</label>
-        <label><input type="checkbox" id="useSum" checked> Include the summary (tone only)</label>
+        <label><input type="checkbox" id="faces" checked> No people (objects and places only)</label>
+        <label><input type="checkbox" id="useSum"> Include the summary (tone only)</label>
         <label><input type="checkbox" id="ref"> I'll attach a reference cover image</label>
       </div>
 
@@ -341,6 +341,7 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#styleM
 pickStyle('flat', true);
 // tags that hint at plot, or at content that shouldn't be pictured on a cover
 const HOLD = /death|dies|\bdie\b|dead|kill|murder|spoiler|ending|reveal|twist|betray|suicid|rape|non-?con|abuse|torture|pregnan|\bau\b.*(reveal)/i;
+const SENSITIVE = /\bsex(ual|ually|y)?\b|\bsmut|\bporn|erotic|\bexplicit\b|nsfw|\blemon\b|\blime\b|\bkink|bdsm|\bnude|\bnaked|\boral\b|\banal\b|orgasm|\bfuck|\bcock\b|\bdick\b|pussy|\bcum\b|\bbreeding\b|\bknotting\b|omegaverse|alpha\/(beta\/)?omega|dub-?con|bondage|spank|masturbat|sensual|seduc|arous|\blust|\bpwp\b|handjob|blowjob|threesome|lingerie|\bnipple|\bgenital|\bpenis|\bvagina|\bbreasts?\b/i;
 let held = 0;
 
 function setMsg(t, err){ const m=$('#msg'); m.textContent=t||''; m.className=err?'err':''; }
@@ -395,7 +396,7 @@ async function readEpub(file){
 
 function load(b){
   const keep = [], drop = [];
-  b.tags.forEach(t => (HOLD.test(t) || t.length>45 ? drop : keep).push(t));
+  b.tags.forEach(t => (HOLD.test(t) || SENSITIVE.test(t) || t.length>45 ? drop : keep).push(t));
   held = drop.length;
   $('#title').value = b.title; $('#author').value = b.author; $('#fandom').value = b.fandom;
   $('#tags').value = keep.join(', '); $('#summary').value = b.summary;
@@ -408,8 +409,11 @@ function load(b){
 
 function build(){
   const v = id => $('#'+id).value.trim();
-  const title=v('title'), author=v('author'), fandom=v('fandom'), summary=v('summary');
-  const tags = v('tags').split(',').map(x=>x.trim()).filter(Boolean);
+  const title=v('title'), author=v('author'), fandom=v('fandom');
+  let dropped = 0, summary = v('summary');
+  const tags = v('tags').split(',').map(x=>x.trim()).filter(Boolean).filter(t => !SENSITIVE.test(t) || (dropped++, false));
+  if(summary){ summary = (summary.match(/[^.!?]+[.!?]*\s*/g) || [summary]).filter(x => !SENSITIVE.test(x) || (dropped++, false)).join('').trim(); }
+  const flagged = SENSITIVE.test(title) || SENSITIVE.test(fandom);
   const st = STYLES[v('style')];
   const pal = v('palette') || st.pal || 'three colours at most: one solid background colour, one bold main colour and one dark ink colour';
   const faces=$('#faces').checked, showTitle=$('#showTitle').checked, showAuthor=$('#showAuthor').checked, useSum=$('#useSum').checked, useRef=$('#ref').checked;
@@ -441,8 +445,8 @@ function build(){
       'Spoiler-free rules, because I want the cover to give nothing away:',
       '- Do not depict any plot event, reveal, injury, death or ending, and nothing that hints at what happens.',
       '- Take the visual idea from the mood or the title, not from the story.',
-      faces ? '- No faces and no likenesses of canon characters.' : false,
-      '- Keep it suitable for all audiences.',
+      faces ? '- No people or figures at all: show objects, places and symbols only.' : false,
+      '- Keep the image wholesome, family-friendly and safe for work.',
       'If a tag or the premise could point to a plot twist, ignore it and go by the overall mood.'
     ].filter(x=>x!==false).join('\n');
   } else {
@@ -453,14 +457,19 @@ function build(){
       `subject drawn from the mood and the title "${title}", not the plot`,
       tags.length ? `mood: ${tags.slice(0,6).join(', ')}` : '',
       `palette: ${pal}`,
-      faces ? 'no people, no faces' : '',
+      faces ? 'no people, objects and places only' : '',
       showTitle ? `title text "${title}" ${tp}${withAuthor ? `, author text "${author}" ${ap}` : ''}` : 'no text',
       'no depiction of events',
+      'wholesome, family-friendly, safe for work',
       NO
     ].filter(Boolean).join(', ') + '.';
   }
   $('#prompt').value = out;
-  $('#note').textContent = held ? `${held} tag${held>1?'s':''} held back as possible spoilers.` : '';
+  const notes = [];
+  if(held) notes.push(`${held} tag${held>1?'s':''} held back as possible spoilers or explicit terms.`);
+  if(dropped) notes.push(`${dropped} possibly explicit tag${dropped>1?'s or sentences':' or sentence'} removed.`);
+  if(flagged) notes.push('Your title or fandom has a word some image filters flag. If the AI refuses, untick "Put the title on the cover".');
+  $('#note').textContent = notes.join(' ');
 }
 
 async function handle(file){
