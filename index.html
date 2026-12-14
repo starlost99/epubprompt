@@ -128,24 +128,23 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
           </select></label>
         <label class="f">Style
           <select id="style">
-            <option value="painterly">Painterly illustration</option>
-            <option value="minimal">Minimalist graphic</option>
-            <option value="vintage">Vintage paperback</option>
-            <option value="watercolor">Dreamy watercolor</option>
-            <option value="academia">Dark academia</option>
-            <option value="cozy">Cozy storybook</option>
-            <option value="riso">Risograph print</option>
-            <option value="cinematic">Cinematic photo</option>
+            <option value="flat">Flat vector poster</option>
+            <option value="riso">Two-colour riso</option>
+            <option value="swiss">Swiss modernist</option>
+            <option value="geometric">Bold geometric</option>
+            <option value="midcentury">Mid-century modern</option>
+            <option value="line">Single-line illustration</option>
           </select></label>
       </div>
-      <label class="f">Palette <small>Optional, e.g. "dusk blue, brass, bone white"</small>
+      <label class="f">Palette <small>Optional, e.g. "pink, red, navy". Blank means 3 colours max.</small>
         <input type="text" id="palette"></label>
 
       <div class="checks">
         <label><input type="checkbox" id="showTitle" checked> Put the title on the cover</label>
-        <label><input type="checkbox" id="showAuthor"> Add the author's name too</label>
+        <label><input type="checkbox" id="showAuthor" checked> Add the author's name too</label>
         <label><input type="checkbox" id="faces" checked> No faces or character likenesses</label>
         <label><input type="checkbox" id="useSum" checked> Include the summary (tone only)</label>
+        <label><input type="checkbox" id="ref"> I'll attach a reference cover image</label>
       </div>
 
       <div class="out">
@@ -165,14 +164,12 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
 <script>
 const $ = s => document.querySelector(s);
 const STYLES = {
-  painterly:'soft painterly illustration, visible brushwork, atmospheric lighting',
-  minimal:'minimalist graphic design, flat shapes, generous negative space',
-  vintage:'vintage paperback cover, textured paper, limited ink colours',
-  watercolor:'loose dreamy watercolor with soft bleeding edges',
-  academia:'dark academia, moody chiaroscuro, antique book textures',
-  cozy:'cozy storybook illustration, warm hand-drawn linework',
-  riso:'risograph print, grainy two or three colour overprint',
-  cinematic:'cinematic photographic still, shallow depth of field, film grain'
+  flat:'flat vector poster illustration, solid flat colours, crisp clean edges',
+  riso:'two-colour risograph-style print look, flat overprinted shapes, very clean',
+  swiss:'Swiss modernist graphic design, strict grid, one simple geometric form, strong typographic hierarchy',
+  geometric:'bold geometric shapes, flat colour blocks, modern graphic design',
+  midcentury:'mid-century modern graphic style, simple flat shapes, limited palette',
+  line:'single-weight line illustration on a solid colour field, minimal'
 };
 // tags that hint at plot, or at content that shouldn't be pictured on a cover
 const HOLD = /death|dies|\bdie\b|dead|kill|murder|spoiler|ending|reveal|twist|betray|suicid|rape|non-?con|abuse|torture|pregnan|\bau\b.*(reveal)/i;
@@ -244,42 +241,52 @@ function load(b){
 function build(){
   const v = id => $('#'+id).value.trim();
   const title=v('title'), author=v('author'), fandom=v('fandom'), summary=v('summary');
-  const tags = v('tags').split(',').map(s=>s.trim()).filter(Boolean);
-  const style = STYLES[v('style')], pal = v('palette');
-  const faces=$('#faces').checked, showTitle=$('#showTitle').checked, showAuthor=$('#showAuthor').checked, useSum=$('#useSum').checked;
+  const tags = v('tags').split(',').map(x=>x.trim()).filter(Boolean);
+  const style = STYLES[v('style')];
+  const pal = v('palette') || 'three colours at most: one solid background colour, one bold main colour and one dark ink colour';
+  const faces=$('#faces').checked, showTitle=$('#showTitle').checked, showAuthor=$('#showAuthor').checked, useSum=$('#useSum').checked, useRef=$('#ref').checked;
+  const withAuthor = showAuthor && author;
+  const NO = 'no crumpled or textured paper, no grain, no underlines or decorative lines, no stars, sparkles or glitter, no borders or frames, no glow, no vignette, no busy background, no clutter';
   const text = showTitle
-    ? `Put the title "${title}"${showAuthor && author ? ` and the author name "${author}"` : ''} on the cover in clean, legible lettering that suits the style. Spell it exactly.`
-    : 'No text, lettering, logos or watermarks anywhere on the image.';
+    ? `Typography: set the title "${title}" large at the top left in a bold, clean, modern sans-serif, broken over two lines if it is long${withAuthor ? `, and the author name "${author}" small at the bottom left in the same typeface` : ''}. Spell it exactly. No other text anywhere.`
+    : 'No text, lettering, logos or watermarks anywhere.';
   let out;
   if($('#format').value==='chat'){
     out = [
-      'Please design and generate a book cover for a fanfiction I\'m reading. Make the image directly: portrait, 2:3 ratio, about 1600 x 2400.',
+      'Please design and generate a book cover for a fanfiction I\'m reading. Make the image directly: portrait, exactly 1600 x 2560 px (5:8 ratio). If you can\'t hit that size exactly, keep the 5:8 ratio.',
       '',
       `Title: "${title}"` + (author ? ` by ${author}` : ''),
       fandom ? `Fandom: ${fandom}` : false,
-      tags.length && `Mood and genre cues from the author's tags: ${tags.join(', ')}`,
+      tags.length ? `Mood and genre cues from the author's tags: ${tags.join(', ')}` : false,
       (useSum && summary) ? `Premise, for tone only (do not illustrate it): ${summary}` : false,
       '',
-      'Rules, because I want the cover to be spoiler-free:',
-      '- Do not depict any plot event, reveal, injury, death or ending, and nothing that hints at what happens.',
-      '- Show a mood, a setting or one symbolic object instead: a single strong image the title could plausibly point to.',
-      faces && '- No faces and no likenesses of canon characters. Use silhouettes, hands, objects, landscapes or architecture.',
-      '- Keep it suitable for all audiences.',
+      'The look I want: modern, simple and graphic, like a minimalist poster. Simplicity matters more than detail.',
+      useRef ? 'I\'ve attached a reference cover. Match its simplicity, flat colour, layout and typography, but not its subject.' : false,
       `- Style: ${style}.`,
-      pal ? `- Palette: ${pal}.` : false,
+      '- Composition: one solid flat background colour fills the whole cover, with one single bold, iconic object or simple shape as the focal point, placed off-centre with lots of empty space around it.',
+      `- Palette: ${pal}.`,
       `- ${text}`,
+      `- Avoid: ${NO}.`,
       '',
+      'Spoiler-free rules, because I want the cover to give nothing away:',
+      '- Do not depict any plot event, reveal, injury, death or ending, and nothing that hints at what happens.',
+      '- Pick an object or symbol that suits the mood or the title, not the story.',
+      faces ? '- No faces and no likenesses of canon characters.' : false,
+      '- Keep it suitable for all audiences.',
       'If a tag or the premise could point to a plot twist, ignore it and go by the overall mood.'
-    ].filter(x=>x!==false && x!==0).join('\n').replace(/\n{3,}/g,'\n\n');
+    ].filter(x=>x!==false).join('\n');
   } else {
     out = [
-      `Book cover art, portrait 2:3, ${style}`,
-      tags.length && `mood: ${tags.slice(0,8).join(', ')}`,
-      `one symbolic motif inspired by the title "${title}", atmosphere over action`,
-      pal && `palette: ${pal}`,
-      faces ? 'no faces, no people' : '',
-      showTitle ? `title text "${title}"${showAuthor && author ? `, author text "${author}"` : ''}, clean lettering` : 'no text, no watermark',
-      'no logos, no depiction of events'
+      'Minimalist book cover, portrait 5:8 (1600x2560)',
+      style,
+      'one solid flat colour background',
+      `one bold iconic object inspired by the mood and the title "${title}", off-centre, lots of negative space`,
+      tags.length ? `mood: ${tags.slice(0,6).join(', ')}` : '',
+      `palette: ${pal}`,
+      faces ? 'no people, no faces' : '',
+      showTitle ? `large bold clean sans-serif title text "${title}" at top left${withAuthor ? `, small author text "${author}" at bottom left` : ''}` : 'no text',
+      'no depiction of events',
+      NO
     ].filter(Boolean).join(', ') + '.';
   }
   $('#prompt').value = out;
