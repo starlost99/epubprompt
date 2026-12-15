@@ -131,6 +131,14 @@ fieldset.checks legend{font-weight:600;font-size:.92rem;padding:0;margin-bottom:
 .sw.custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .sw.custom:focus-within{outline:3px solid var(--focus);outline-offset:2px}
 .selTxt{font-weight:400;font-size:.85rem;color:var(--muted)}
+.pk{border:1px solid var(--line);border-radius:12px;background:var(--field);padding:.6rem .8rem}
+.pk summary{display:flex;align-items:center;gap:.6rem;cursor:pointer;list-style:none;font-weight:600;font-size:.92rem}
+.pk summary::-webkit-details-marker{display:none}
+.pk summary::before{content:"";width:.5rem;height:.5rem;flex:none;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+.pk[open] summary::before{transform:rotate(45deg)}
+.pk .selTxt{margin-left:auto;text-align:right}
+.pkBody{display:grid;gap:.5rem;margin-top:.7rem}
+.pkBody small{color:var(--muted);font-weight:400;font-size:.85rem}
 @media (prefers-reduced-motion:reduce){.sw{transition:none}}
 #dlNote{color:var(--muted);font-size:.9rem}
 #dlNote.err{color:#b3123f}
@@ -182,22 +190,26 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
         <div class="f noart"><span>Style</span><button type="button" id="styleBtn" class="pick" aria-expanded="false" aria-controls="styleMenu"><span id="styleThumb"></span><span id="styleName"></span></button><input type="hidden" id="style" value="auto"></div>
       </div>
       <div id="styleMenu" class="menu noart" hidden></div>
-      <div class="f noart" role="group" aria-labelledby="palL">
-        <span id="palL">Colours <small>Optional. Pick up to 5, or leave empty to let the AI choose.</small></span>
-        <div class="swatches" id="paletteSw"></div>
-        <input type="hidden" id="palette">
-        <span class="selTxt" id="paletteSel"></span>
-      </div>
+      <details class="pk noart">
+        <summary><span>Colours</span><span class="selTxt" id="paletteSel"></span></summary>
+        <div class="pkBody">
+          <small>Optional. Pick up to 5, or leave empty to let the AI choose.</small>
+          <div class="swatches" id="paletteSw"></div>
+          <input type="hidden" id="palette">
+        </div>
+      </details>
       <label class="f noart">Main object <small>Optional. Blank lets the AI choose.</small>
         <input type="text" id="object" placeholder="e.g. a lighthouse"></label>
       <label class="f notxt">Title look <small>Lettering style and where it sits.</small>
         <select id="titleLook"></select></label>
-      <div class="f notxt" role="group" aria-labelledby="tcL">
-        <span id="tcL">Text colour <small>Optional. Pick one, or leave empty to let the AI choose.</small></span>
-        <div class="swatches" id="textColorSw"></div>
-        <input type="hidden" id="textColor">
-        <span class="selTxt" id="textColorSel"></span>
-      </div>
+      <details class="pk notxt">
+        <summary><span>Text colour</span><span class="selTxt" id="textColorSel"></span></summary>
+        <div class="pkBody">
+          <small>Optional. Pick one, or leave empty to let the AI choose.</small>
+          <div class="swatches" id="textColorSw"></div>
+          <input type="hidden" id="textColor">
+        </div>
+      </details>
       <label class="f notxt">Avoid <small>Anything you keep getting that you don't want.</small>
         <input type="text" id="avoid" placeholder="e.g. cassette tapes, pink background"></label>
 
@@ -893,7 +905,7 @@ function colourPicker(id, max){
   const sync = skip => {
     box.querySelectorAll('.sw[data-n]').forEach(b => b.setAttribute('aria-pressed', String(chosen.includes(b.dataset.n))));
     out.value = chosen.join(', ');
-    txt.textContent = chosen.length ? 'Selected: ' + out.value : 'None selected, the AI will choose.';
+    txt.textContent = chosen.length ? out.value : 'AI chooses';
     if(!skip) build();
   };
   const add = (name, hex) => {
