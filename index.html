@@ -137,6 +137,15 @@ fieldset.checks legend{font-weight:600;font-size:.92rem;padding:0;margin-bottom:
 .pk summary::before{content:"";width:.5rem;height:.5rem;flex:none;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
 .pk[open] summary::before{transform:rotate(45deg)}
 .pk .selTxt{margin-left:auto;text-align:right}
+.presets{display:grid;gap:.4rem}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem}
+.chip{display:inline-flex;align-items:center;gap:.5rem;font:inherit;font-size:.82rem;font-weight:500;color:var(--ink);background:var(--panel);
+  border:1px solid var(--line);border-radius:999px;padding:.3rem .75rem .3rem .45rem;box-shadow:none}
+.chip:hover{transform:none;filter:none;border-color:var(--btn2)}
+.chip[aria-pressed=true]{border-color:var(--btn2);background:color-mix(in srgb,var(--btn1) 14%,transparent)}
+.chip .dots{display:inline-flex;padding-right:.2rem}
+.chip .dots i{width:.85rem;height:.85rem;border-radius:50%;margin-right:-.25rem;box-shadow:0 0 0 1.5px var(--field),inset 0 0 0 1px rgba(0,0,0,.18)}
+.chip.sug::after{content:"\2605";font-size:.75rem;color:var(--btn2)}
 .pkBody{display:grid;gap:.5rem;margin-top:.7rem}
 .pkBody small{color:var(--muted);font-weight:400;font-size:.85rem}
 @media (prefers-reduced-motion:reduce){.sw{transition:none}}
@@ -194,6 +203,10 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
         <summary><span>Colours</span><span class="selTxt" id="paletteSel"></span></summary>
         <div class="pkBody">
           <small>Optional. Pick up to 5, or leave empty to let the AI choose.</small>
+          <div class="presets">
+            <small>Mood palettes <span id="sugNote"></span></small>
+            <div class="chips" id="moodChips"></div>
+          </div>
           <div class="swatches" id="paletteSw"></div>
           <input type="hidden" id="palette">
         </div>
@@ -752,6 +765,7 @@ function build(){
   if(!tpl && !art && dropped) notes.push(`${dropped} possibly explicit tag${dropped>1?'s or sentences':' or sentence'} removed.`);
   if(flagged) notes.push('Your title or fandom has a word some image filters flag. If the AI refuses, untick "Put the title on the cover".');
   $('#note').textContent = notes.join(' ');
+  suggestMoods();
 }
 
 async function handle(file){
@@ -905,7 +919,7 @@ function colourPicker(id, max){
   const sync = skip => {
     box.querySelectorAll('.sw[data-n]').forEach(b => b.setAttribute('aria-pressed', String(chosen.includes(b.dataset.n))));
     out.value = chosen.join(', ');
-    txt.textContent = chosen.length ? out.value : 'AI chooses';
+    txt.textContent = chosen.length ? out.value : (txt.dataset.hint || 'AI chooses');
     if(!skip) build();
   };
   const add = (name, hex) => {
@@ -929,9 +943,56 @@ function colourPicker(id, max){
     if(!chosen.includes(hex)) pick(hex);
   });
   sync(true);
+  return {get:() => chosen, set:n => { chosen = n.slice(0,max); sync(); }, refresh:() => sync(true)};
 }
-colourPicker('palette', 5);
+const PAL = colourPicker('palette', 5);
 colourPicker('textColor', 1);
+
+// mood palettes: click to apply; the ones that match the fic's tags, title and summary get a star and float to the front
+const MOODS = [
+  {n:'Cosy winter', c:['burgundy','cream','brown','gold','sage green'], k:/cosy|cozy|winter|christmas|snow|fireplace|hot chocolate|holiday|blanket|hibernat/},
+  {n:'Summer', c:['yellow','sky blue','peach','pink','white'], k:/summer|beach|vacation|road trip|sun\b|sunny|ocean|swim|camp/},
+  {n:'Noir and moody', c:['black','navy','grey','burgundy','cream'], k:/angst|dark|noir|crime|detective|mystery|thriller|tragedy|horror|revenge|mafia|heist|assassin|murder/},
+  {n:'Soft romance', c:['pink','peach','cream','lilac','white'], k:/romance|fluff|pining|first kiss|soft|sweet|slow burn|domestic|love|crush|confession|wedding|fake dating/},
+  {n:'Fantasy and magic', c:['purple','navy','gold','teal','lilac'], k:/fantasy|magic|dragon|wizard|witch|fae|fairy|supernatural|vampire|werewolf|mythology|curse/},
+  {n:'Space and sci-fi', c:['navy','teal','hot pink','black','white'], k:/space|sci-?fi|cyberpunk|robot|alien|future|android|dystopia|galaxy|ai\b/},
+  {n:'Autumn', c:['orange','brown','gold','burgundy','cream'], k:/autumn|fall\b|halloween|school|academia|college|university|harvest|library/},
+  {n:'Spring garden', c:['sage green','pink','yellow','cream','sky blue'], k:/spring|garden|flower|farm|cottage|bakery|cafe|florist|picnic|bees?\b/},
+  {n:'Sea and sky', c:['teal','navy','sky blue','cream','sage green'], k:/\bsea\b|pirate|sailor|lighthouse|mermaid|island|harbou?r|fisherm|boat|rain/},
+  {n:'Retro pop', c:['red','yellow','blue','hot pink','black'], k:/retro|\b80s|\b90s|\bpop\b|band|music|musician|rock|concert|idol|dance|roller/},
+  {n:'Pastel dream', c:['lilac','pink','sky blue','peach','cream'], k:/pastel|dream|cloud|sleep|bedtime|cuddl|comfort|hurt\/comfort|healing/},
+  {n:'Black, white, one red', c:['black','white','red'], k:/enemies|rivals|tension|obsess|possessive|jealous|forbidden|power|sports|football|hockey/}
+];
+const hexOf = n => (SWATCHES.find(x => x[0] === n) || [0,'#888'])[1];
+const moodBox = $('#moodChips');
+MOODS.forEach((m,i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'chip'; b.dataset.i = i; b.setAttribute('aria-pressed','false');
+  b.innerHTML = '<span class="dots">' + m.c.map(n => '<i style="background:' + hexOf(n) + '"></i>').join('') + '</span>' + m.n;
+  moodBox.appendChild(b);
+});
+const sameSet = (a,b) => a.length === b.length && a.every(x => b.includes(x));
+function markMoods(){
+  const cur = PAL.get();
+  moodBox.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(sameSet(MOODS[b.dataset.i].c, cur))));
+}
+moodBox.addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if(!b) return;
+  const m = MOODS[b.dataset.i];
+  PAL.set(sameSet(m.c, PAL.get()) ? [] : m.c);
+  markMoods();
+});
+$('#paletteSw').addEventListener('click', markMoods);
+$('#paletteSw').addEventListener('change', markMoods);
+function suggestMoods(){
+  const text = ['title','fandom','tags','summary'].map(id => $('#'+id).value).join(' ').toLowerCase();
+  const hits = MOODS.map((m,i) => ({i, n:(text.match(new RegExp(m.k.source,'g')) || []).length})).filter(x => x.n).sort((a,b) => b.n - a.n).slice(0,3);
+  moodBox.querySelectorAll('.chip').forEach(b => { b.classList.remove('sug'); b.style.order = 0; });
+  hits.forEach((h,r) => { const b = moodBox.querySelector('.chip[data-i="'+h.i+'"]'); b.classList.add('sug'); b.style.order = -10 + r; });
+  $('#sugNote').textContent = hits.length ? '(starred ones match this fic)' : '';
+  $('#paletteSel').dataset.hint = hits.length ? 'Try: ' + MOODS[hits[0].i].n : '';
+  PAL.refresh();
+}
 
 // clear everything about the current fic, keep your style settings
 $('#newFic').addEventListener('click', () => {
