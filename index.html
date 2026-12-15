@@ -133,6 +133,22 @@ button:active{transform:translateY(1px)}
 @media (prefers-reduced-motion:reduce){.sec summary::before{transition:none}}
 .card{display:grid;gap:.4rem;justify-items:center;align-content:start;text-align:center;color:var(--ink);background:none;
   padding:.35rem;border-radius:12px;box-shadow:none;border:2px solid transparent;font-size:.78rem;font-weight:500;line-height:1.2}
+.card{position:relative}
+.card img{display:block;width:100%;aspect-ratio:5/8;object-fit:cover;border-radius:4px;box-shadow:0 8px 16px -10px var(--shadow)}
+.card .bd{position:absolute;top:.15rem;right:.15rem;font-style:normal;font-size:.75rem;line-height:1;padding:.18rem .3rem;border-radius:999px;background:var(--field);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.card .bd.st{left:.15rem;right:auto;color:#b8860b}
+.sec[hidden]{display:none}
+.styleinfo{margin:.2rem 0 1rem;padding:.85rem 1rem;border-radius:14px;background:var(--field);border:1px solid var(--line);display:grid;gap:.6rem;font-size:.92rem}
+.styleinfo p{margin:0}
+.styleinfo .sdesc b{font-weight:600}
+.styleinfo .mine{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.styleinfo .mine button{padding:.4rem .8rem;font-size:.85rem}
+.styleinfo .mine button[aria-pressed=true]{outline:2px solid var(--btn2)}
+.styleinfo .mynote{flex:1 1 12rem;min-width:0}
+.styleinfo .sample{display:flex;gap:.7rem;align-items:center}
+.styleinfo .sample img{width:56px;aspect-ratio:5/8;object-fit:cover;border-radius:4px}
+.card.sug{border-color:color-mix(in srgb,var(--btn2) 35%,transparent)}
+.card.sug[aria-pressed=true]{border-color:var(--btn2)}
 .card svg{display:block;width:100%;height:auto;aspect-ratio:5/8;border-radius:4px;box-shadow:0 8px 16px -10px var(--shadow)}
 .card[aria-pressed=true]{border-color:var(--btn2);background:color-mix(in srgb,var(--btn1) 12%,transparent)}
 .menu .hint{font-size:.85rem;margin:0}
@@ -270,6 +286,7 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
         <div class="f noart"><span>Style</span><button type="button" id="styleBtn" class="pick" aria-expanded="false" aria-controls="styleMenu"><span id="styleThumb"></span><span id="styleName"></span></button><input type="hidden" id="style" value="auto"></div>
       </div>
       <div id="styleMenu" class="menu noart" hidden></div>
+      <div id="styleInfo" class="styleinfo noart" aria-live="polite"></div>
       <details class="pk noart">
         <summary><span>Colours</span><span class="selTxt" id="paletteSel"></span></summary>
         <div class="pkBody">
@@ -585,8 +602,144 @@ const PV = {
 };
 const prev = k => `<svg viewBox="0 0 104 166" aria-hidden="true" focusable="false">${PV[k]}</svg>`;
 const E = Object.entries(STYLES);
-const grp = (label, list, open) => `<details class="sec"${open ? ' open' : ''}><summary>${label}<small>${list.length}</small></summary><div class="cards">${list.map(([k,o]) => `<button type="button" class="card" data-k="${k}" aria-pressed="false">${prev(k)}<span>${o.label}</span></button>`).join('')}</div></details>`;
-$('#styleMenu').innerHTML = grp('Not sure?', E.filter(([,o]) => o.auto), true) + grp('Modern and minimal', E.filter(([,o]) => !o.art && !o.auto && !o.aes)) + grp('Aesthetic and moody', E.filter(([,o]) => o.aes)) + grp('Artistic and painterly', E.filter(([,o]) => o.art)) + '<p class="hint">Previews are rough sketches of each look. The AI will make something more polished.</p>';
+const grp = (label, list, open, id) => `<details class="sec"${id ? ` id="${id}" hidden` : ''}${open ? ' open' : ''}><summary>${label}<small>${list.length || ''}</small></summary><div class="cards"${id ? ` id="${id}Cards"` : ''}>${list.map(([k,o]) => `<button type="button" class="card" data-k="${k}" aria-pressed="false"></button>`).join('')}</div></details>`;
+$('#styleMenu').innerHTML = grp('Suggested for this fic', [], true, 'sugSec') + grp('Your favourites', [], true, 'favSec') + grp('Not sure?', E.filter(([,o]) => o.auto), true) + grp('Modern and minimal', E.filter(([,o]) => !o.art && !o.auto && !o.aes)) + grp('Aesthetic and moody', E.filter(([,o]) => o.aes)) + grp('Artistic and painterly', E.filter(([,o]) => o.art)) + '<p class="hint">Previews are rough sketches of each look. The AI will make something more polished. Add your own results to a style (below the style button) and they show here instead.</p>';
+
+// ---- what each style is good for, your own notes, and suggestions for this fic
+const INFO = {
+  flat:['Cosy, light or funny fics; anything you want to read as a clean poster at thumbnail size.','Solid colour field, one bold object, lots of empty space. Reliable and safe.'],
+  auto:['When you have no idea yet.','The AI picks something and commits. Varies a lot between tries, so good for ideas, not for a look you want to repeat.'],
+  concept:['Fics with a strong title or a single central image (a pun, a double meaning).','One witty object-as-something-else idea. Great when it lands, hit or miss if the title is plain.'],
+  negative:['Quiet, longing or mysterious fics; titles built around absence or two people.','Flat shapes with a second image hiding in the gaps. Very limited colours.'],
+  swiss:['Serious, modern or sleek fics (thriller, sci-fi, AU office).','Grid layout, one geometric form, big sans title top left. Cool and restrained.'],
+  geometric:['Energetic or abstract fics; sci-fi, sports, music.','Big overlapping colour blocks. Bold and graphic, little emotional detail.'],
+  cutshapes:['Playful or warm fics that still want a design feel.','Matisse-style cut paper shapes forming one simple object.'],
+  planes:['Quiet, domestic or lonely moods (a window, a horizon, an empty room).','Three or four flat colour planes with one small mood-setting detail.'],
+  pattern:['Fics about standing out, being the odd one, or a hidden detail.','A tidy grid of identical shapes with one different. Clever but very abstract.'],
+  still:['Cosy, domestic or quiet fics with a meaningful object.','One real-looking object on a seamless colour backdrop with a hard shadow. Magazine feel.'],
+  riso:['Rivals, band fics, zine-ish or retro energy.','Two inks overprinting, flat and punchy. Cheap-print charm.'],
+  midcentury:['Retro, domestic, 50s-60s or sitcom-flavoured fics.','One stylised object in flat shapes on a solid colour. Warm and tidy.'],
+  line:['Soft romance, longing, gentle slice of life.','One continuous thin line drawing on a colour field. Light and delicate.'],
+  specimen:['Fantasy, nature, academic or botanical/creature fics.','Fine engraving-style object, small and centred, like a museum plate.'],
+  type:['When the title is the hook, or you want zero illustration risk.','Huge stacked lettering as the artwork on a solid colour.'],
+  gouache:['Cosy, pastoral, found-family, gentle fantasy.','Matte, velvety painted scene with soft brushwork. Warm and storybook.'],
+  impressionist:['Romantic, nostalgic, summer or water/garden fics.','Loose luminous brushstrokes, atmosphere over detail. Dreamy, a bit soft.'],
+  travelposter:['Road trips, adventures, holidays, fish-out-of-water.','Bold flat vintage travel poster with a big sun and layered landscape.'],
+  woodblock:['Sea, folklore, historical, quiet and stoic fics.','Carved-print look with limited inks and strong outlines.'],
+  linocut:['Gothic, folk horror, witchy or rural fics; strong silhouettes.','Hard black-and-one-colour carved print. Stark and graphic.'],
+  artnouveau:['Fae, fantasy, romance, anything ornate and sensual.','Flowing botanical lines and ornament in muted jewel tones.'],
+  surreal:['Fics with dreamlike, uncanny or metaphorical vibes.','A calm painted scene with one impossible element.'],
+  collage:['Messy feelings, identity, memory, fandom-heavy fics.','Cut-paper-photo style collage with layered odd parts, still on one focal subject.'],
+  chiaroscuro:['Dark, gothic, hurt/comfort at night, horror, candlelit moods.','Dark Baroque still life with one warm light source. Rich and heavy.'],
+  sumi:['Quiet, spare, melancholy or wintry fics.','Black ink wash with one red accent. Lots of paper and stillness.'],
+  landscape:['Cold, remote or isolated settings (forests, snow, coasts, journeys).','Moody painted landscape with a glowing sky. Atmospheric and wide.'],
+  duotone:['Angsty, intense or romantic fics; modern and bold.','Two-colour cut-out with the title placed in the gap. Poster-like.'],
+  sunlit:['Warm, romantic, summery fics; soft hurt/comfort.','Candid, sun-washed photo look with a swash serif title. Cosy and personal.'],
+  halftone:['Grungy, punk, noir, crime or 90s-era fics.','Photocopy dot texture in one or two inks. Gritty and zine-like.'],
+  gradient:['Soft romance, comfort, sci-fi neon, pining.','Smooth glowing colour aura with small spaced type. Modern, very Tumblr-era.'],
+  dreamsky:['Gentle, hopeful, healing or sleepy fics.','Pastel clouds and soft light. Calm, sweet, low contrast.'],
+  nightwindow:['Late-night, lonely, domestic-angst or ghostly fics; a glowing window in the dark.','Dark blue scene with one warm lit window. Quiet and cosy-sad.'],
+  cinematic:['Thrillers, dramas, anything with tension, or a "film still" feel.','Teal-and-orange film frame, shallow focus, moody lighting.'],
+  macro:['Sensual, intimate or botanical moods; fics about one tiny detail.','Extreme close-up with blurred glowing background. Lush and tactile.'],
+  flatlay:['Cosy, coffee-shop, bookish, or lifestyle fics.','Overhead arrangement of a few objects on one colour. Clean and friendly.'],
+  pulp:['Mystery, adventure, noir, spy fics; anything a bit campy.','Vintage paperback with slanted shapes and bold colours.'],
+  cyanotype:['Nature, science, botanical, ghostly or historical fics.','White-on-deep-blue sun print. Striking, monochrome.'],
+  wavetype:['Chaotic, funny, music or internet-era fics.','Warped, loud type as the artwork on a bright colour.']
+};
+const NOTES_KEY = 'coverPromptStyleNotes';
+let NOTES = {};
+try{ NOTES = JSON.parse(localStorage.getItem(NOTES_KEY) || '{}') || {}; }catch(e){ NOTES = {}; }
+const saveNotes = () => { try{ localStorage.setItem(NOTES_KEY, JSON.stringify(NOTES)); return true; }catch(e){ return false; } };
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let SUG = [];
+function cardInner(k){
+  const n = NOTES[k] || {};
+  return (n.img ? `<img src="${n.img}" alt="">` : prev(k)) + (n.r ? `<i class="bd">${n.r>0 ? '👍' : '👎'}</i>` : '') + (SUG.includes(k) ? '<i class="bd st">★</i>' : '') + `<span>${STYLES[k].label}</span>`;
+}
+function refreshCards(){
+  document.querySelectorAll('.card').forEach(c => { c.innerHTML = cardInner(c.dataset.k); c.classList.toggle('sug', SUG.includes(c.dataset.k)); });
+}
+function fillSection(id, keys){
+  const sec = $('#'+id); sec.hidden = !keys.length;
+  sec.querySelector('small').textContent = keys.length || '';
+  $('#'+id+'Cards').innerHTML = keys.map(k => `<button type="button" class="card" data-k="${k}" aria-pressed="${$('#style').value===k}"></button>`).join('');
+}
+function renderInfo(){
+  const k = $('#style').value, st = STYLES[k], n = NOTES[k] || {}, i = INFO[k];
+  $('#styleInfo').innerHTML =
+    `<p class="sdesc"><b>${esc(st.label)}.</b>${i ? ` <b>Good for:</b> ${esc(i[0])} <b>Expect:</b> ${esc(i[1])}` : ''}${SUG.includes(k) ? ' <b>★ Matches this fic.</b>' : ''}</p>` +
+    `<div class="mine"><span><b>My results:</b></span>` +
+    `<button type="button" data-a="up" aria-pressed="${n.r>0}">👍 Worked</button>` +
+    `<button type="button" data-a="down" aria-pressed="${n.r<0}">👎 Didn't work</button>` +
+    `<input type="text" class="mynote" data-a="note" placeholder="Note: what I got, what to change" aria-label="My note for this style" maxlength="200">` +
+    `<button type="button" data-a="img">${n.img ? 'Replace my sample' : 'Add a cover I made with it'}</button>` +
+    `<input type="file" accept="image/*" data-a="file" hidden aria-label="Choose a cover you made with this style">` +
+    `</div>` + (n.img ? `<div class="sample"><img src="${n.img}" alt="Your sample cover for ${esc(st.label)}"><button type="button" data-a="rmimg">Remove sample</button></div>` : '');
+  $('#styleInfo .mynote').value = n.n || '';
+}
+function setNote(k, patch){
+  const n = Object.assign({}, NOTES[k] || {}, patch);
+  if(!n.r) delete n.r; if(!n.n) delete n.n; if(!n.img) delete n.img;
+  if(Object.keys(n).length) NOTES[k] = n; else delete NOTES[k];
+  if(!saveNotes()) $('#msg').textContent = "Couldn't save your notes in this browser (storage is blocked or full).";
+  fillSection('favSec', Object.keys(NOTES).filter(x => NOTES[x].r > 0 && STYLES[x]));
+  refreshCards(); renderInfo();
+}
+async function shrink(file){
+  const url = URL.createObjectURL(file);
+  try{
+    const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('not an image')); im.src = url; });
+    const w = 240, h = Math.round(w * 8 / 5), c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'), sc = Math.max(w / img.width, h / img.height);
+    g.drawImage(img, (w - img.width * sc) / 2, (h - img.height * sc) / 2, img.width * sc, img.height * sc);
+    return c.toDataURL('image/jpeg', .8);
+  } finally { URL.revokeObjectURL(url); }
+}
+$('#styleInfo').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if(!b) return;
+  const k = $('#style').value, n = NOTES[k] || {}, a = b.dataset.a;
+  if(a==='up') setNote(k, {r: n.r>0 ? 0 : 1});
+  else if(a==='down') setNote(k, {r: n.r<0 ? 0 : -1});
+  else if(a==='img') $('#styleInfo [data-a=file]').click();
+  else if(a==='rmimg') setNote(k, {img: ''});
+});
+$('#styleInfo').addEventListener('change', async e => {
+  const el = e.target, k = $('#style').value;
+  if(el.dataset.a==='note') setNote(k, {n: el.value.trim()});
+  else if(el.dataset.a==='file' && el.files[0]){
+    try{ setNote(k, {img: await shrink(el.files[0])}); }catch(err){ $('#msg').textContent = "Couldn't read that image."; }
+  }
+});
+// suggest styles from the fic's title, fandom, tags and summary
+const SUGRULES = [
+  [/cosy|cozy|winter|snow|fireplace|hot chocolate|holiday|christmas|domestic|bakery|cafe|coffee|fluff|blanket/, ['sunlit','gouache','flatlay','still','midcentury']],
+  [/angst|dark|horror|thriller|tragedy|gothic|grief|death|revenge|haunt|ghost|murder|survival|trauma|cabin|forest|isolat/, ['chiaroscuro','cinematic','nightwindow','landscape','halftone','duotone']],
+  [/romance|pining|slow burn|love|crush|confession|first kiss|wedding|fake dating|soulmate/, ['gradient','dreamsky','sunlit','artnouveau','macro','line']],
+  [/fantasy|magic|dragon|wizard|witch|fae|fairy|mythology|curse|folklore|monster/, ['artnouveau','surreal','woodblock','specimen','linocut','gouache']],
+  [/space|sci-?fi|cyberpunk|robot|alien|future|android|dystopia|galaxy|\bai\b/, ['gradient','duotone','geometric','cyanotype','swiss','wavetype']],
+  [/mystery|detective|crime|noir|spy|heist|assassin|mafia|conspiracy/, ['pulp','chiaroscuro','halftone','negative','concept','cinematic']],
+  [/\bsea\b|pirate|sailor|lighthouse|mermaid|island|harbou?r|fisherm|boat|ocean/, ['woodblock','travelposter','landscape','cyanotype','linocut']],
+  [/band|music|rock|concert|idol|dance|\b80s|\b90s|retro|punk/, ['wavetype','halftone','pulp','riso','type']],
+  [/road trip|summer|beach|vacation|travel|adventure|journey/, ['travelposter','sunlit','planes','flat']],
+  [/enemies|rivals|tension|obsess|possessive|jealous|forbidden|sports|football|hockey/, ['riso','duotone','type','swiss','geometric']],
+  [/school|academia|college|university|library|historical|victorian|regency|period/, ['specimen','linocut','midcentury','still','woodblock']],
+  [/comfort|healing|sleep|bedtime|cuddl|hurt\/comfort|recovery/, ['dreamsky','gradient','planes','line','sumi','nightwindow']],
+  [/vampire|werewolf|supernatural|undead|curse|witchcraft|occult|folk horror|cult/, ['chiaroscuro','linocut','nightwindow','surreal','woodblock']],
+  [/garden|flower|nature|botanical|farm|cottage|woods|bees?\b/, ['specimen','gouache','landscape','cyanotype','sumi']],
+  [/longing|distance|lonely|loneliness|alone|melanchol|quiet|regret/, ['line','planes','sumi','nightwindow','negative']]
+];
+function suggestStyles(){
+  const text = ['title','fandom','tags','summary'].map(id => $('#'+id).value).join(' ').toLowerCase();
+  const score = {};
+  SUGRULES.forEach(([re, keys]) => {
+    const n = (text.match(new RegExp(re.source, 'g')) || []).length; if(!n) return;
+    keys.forEach((k, i) => { score[k] = (score[k] || 0) + Math.min(n, 3) * (keys.length - i); });
+  });
+  const next = Object.keys(score).filter(k => STYLES[k]).sort((a, b) => score[b] - score[a]).slice(0, 5);
+  if(next.join() === SUG.join()) return;
+  SUG = next; fillSection('sugSec', SUG); refreshCards(); renderInfo();
+}
+fillSection('favSec', Object.keys(NOTES).filter(x => NOTES[x].r > 0 && STYLES[x]));
 function toggleMenu(open){ const m=$('#styleMenu'); m.hidden = !open;
   if(open){ const sel = m.querySelector('.card[aria-pressed=true]'); if(sel) sel.closest('details').open = true; } $('#styleBtn').setAttribute('aria-expanded', String(open)); }
 function pickStyle(k, quiet){
@@ -594,6 +747,7 @@ function pickStyle(k, quiet){
   $('#styleThumb').innerHTML = prev(k);
   $('#styleName').textContent = STYLES[k].label;
   document.querySelectorAll('.card').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.k === k)));
+  renderInfo();
   if(!quiet) build();
 }
 // run fn, then scroll so `el` sits at the same place on screen (collapsing a tall menu otherwise throws the page to the bottom)
@@ -607,6 +761,7 @@ function keepPos(el, fn){
 $('#styleBtn').addEventListener('click', () => keepPos($('#styleBtn'), () => toggleMenu($('#styleMenu').hidden)));
 $('#styleMenu').addEventListener('click', e => { const c = e.target.closest('.card'); if(!c) return; keepPos($('#styleBtn'), () => { pickStyle(c.dataset.k); toggleMenu(false); }); $('#styleBtn').focus({preventScroll:true}); });
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#styleMenu').hidden){ keepPos($('#styleBtn'), () => toggleMenu(false)); $('#styleBtn').focus({preventScroll:true}); } });
+refreshCards();
 pickStyle('auto', true);
 // tags that hint at plot, or at content that shouldn't be pictured on a cover
 const HOLD = /death|dies|\bdie\b|dead|kill|murder|spoiler|ending|reveal|twist|betray|suicid|rape|non-?con|abuse|torture|pregnan|\bau\b.*(reveal)/i;
@@ -851,6 +1006,7 @@ function build(){
   if(flagged) notes.push('Your title or fandom has a word some image filters flag. If the AI refuses, untick "Put the title on the cover".');
   $('#note').textContent = notes.join(' ');
   suggestMoods();
+  suggestStyles();
 }
 
 async function handle(file){
