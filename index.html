@@ -47,6 +47,10 @@ h1{font:700 clamp(1.7rem,5.6vw,2.9rem)/1.08 Unbounded,system-ui,sans-serif;margi
   border:2px dashed var(--edge);border-radius:8px 22px 22px 8px;background:var(--panel);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   box-shadow:0 18px 40px -18px var(--shadow);transition:border-color .15s,transform .2s,box-shadow .2s}
+.btnlink{display:inline-block;padding:.7rem 1.5rem;border-radius:999px;font-weight:600;text-decoration:none;color:var(--btn-ink);background:linear-gradient(180deg,var(--btn1),var(--btn2));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 22px -10px var(--shadow)}
+.btnlink[hidden]{display:none}
+.epubsrc{margin-bottom:1rem;padding:.9rem 1rem;border-radius:14px;background:var(--field);border:1px solid var(--line)}
+#epubName{color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
 .bm{margin-top:1rem}
 .bm .chip{cursor:pointer}
 .steps{list-style:none;counter-reset:st;margin:.2rem 0 0;padding:0;display:grid;gap:.9rem}
@@ -316,6 +320,15 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
       <div class="out" id="coverOut">
         <h2>Put the cover in the epub</h2>
         <p class="hint">Made a cover you like? Add it here and download your epub with it set as the cover. The image stays on your device.</p>
+        <div id="epubSrc" class="epubsrc" hidden>
+          <p class="hint"><b>Your epub.</b> A link only gives this page the details, not the book, so get the epub from AO3 and add it here. It stays on your device.</p>
+          <div class="bar">
+            <a id="epubDl" class="btnlink" href="#" target="_blank" rel="noopener" hidden>1. Download the epub from AO3</a>
+            <button type="button" id="pickEpub">2. Choose the epub you downloaded</button>
+            <input type="file" id="epubFile" accept=".epub,application/epub+zip" hidden aria-label="Choose the epub you downloaded from AO3">
+            <span id="epubName"></span>
+          </div>
+        </div>
         <div class="bar">
           <button type="button" id="pickCover">Choose cover image</button>
           <input type="file" id="coverFile" accept="image/*" hidden aria-label="Choose the cover image">
@@ -713,6 +726,7 @@ function load(b){
   $('#slotS').textContent = b.author || 'Choose another file';
   $('#drop').classList.add('filled');
   $('#panel').hidden = false;
+  syncEpub();
   build();
 }
 
@@ -852,7 +866,7 @@ async function handle(file){
   setMsg('Reading…');
   try{
     const b = await readEpub(file);
-    EPUB.file = file;
+    EPUB.file = file; FROMLINK = false; EPUBURL = '';
     load(b);
     setMsg('');
   }catch(e){
@@ -863,7 +877,7 @@ async function handle(file){
 // ---- send a fic from AO3 with a bookmark ----
 // AO3 blocks other sites from fetching its pages, so instead a bookmark runs on the AO3 page itself,
 // reads the fic there, and opens this page with the details in the address after the #.
-const BM_JS = "(function(){try{var q=function(s){return document.querySelector(s)},t=function(e){return e?e.textContent.trim():''},a=function(s){return[].slice.call(document.querySelectorAll(s)).map(t).filter(Boolean)};var ti=q('h2.title.heading');if(!ti){alert('Open a fic on AO3 first (any chapter, past any adult warning), then tap the bookmark again.');return}var su=q('.preface .summary blockquote.userstuff');var d={title:t(ti),author:a('h3.byline.heading a[rel=author]').join(', ')||t(q('h3.byline.heading')),fandom:a('dd.fandom.tags a.tag').join(', '),tags:a('dd.freeform.tags a.tag').slice(0,40),summary:su?[].slice.call(su.querySelectorAll('p')).map(t).filter(Boolean).join(' ')||t(su):''};d.summary=d.summary.slice(0,1500);var u='@@URL@@\\x23fic='+encodeURIComponent(JSON.stringify(d));if(!window.open(u,'_blank'))location.href=u}catch(e){alert('Could not read this page: '+e.message)}})();";
+const BM_JS = "(function(){try{var q=function(s){return document.querySelector(s)},t=function(e){return e?e.textContent.trim():''},a=function(s){return[].slice.call(document.querySelectorAll(s)).map(t).filter(Boolean)};var ti=q('h2.title.heading');if(!ti){alert('Open a fic on AO3 first (any chapter, past any adult warning), then tap the bookmark again.');return}var su=q('.preface .summary blockquote.userstuff');var d={title:t(ti),author:a('h3.byline.heading a[rel=author]').join(', ')||t(q('h3.byline.heading')),fandom:a('dd.fandom.tags a.tag').join(', '),tags:a('dd.freeform.tags a.tag').slice(0,40),summary:su?[].slice.call(su.querySelectorAll('p')).map(t).filter(Boolean).join(' ')||t(su):''};d.summary=d.summary.slice(0,1500);var ea=[].slice.call(document.querySelectorAll('li.download a')).filter(function(x){return /epub/i.test(x.textContent)})[0];var wid=parseInt(location.pathname.split('/works/')[1]||'',10);d.epub=ea?ea.href:(wid?'https://archiveofourown.org/downloads/'+wid+'/work.epub':'');var u='@@URL@@\\x23fic='+encodeURIComponent(JSON.stringify(d));if(!window.open(u,'_blank'))location.href=u}catch(e){alert('Could not read this page: '+e.message)}})();";
 function appUrl(){ return location.href.split('#')[0].split('?')[0]; }
 // a javascript: address can't hold a literal # or % (the browser cuts or decodes them), so the page address is escaped inside the string
 function bookmarklet(){ return 'javascript:' + BM_JS.replace('@@URL@@', appUrl().replace(/%/g,'\\x25').replace(/#/g,'\\x23').replace(/'/g,'\\x27')); }
@@ -906,7 +920,8 @@ function takeFromHash(){
       tags: Array.isArray(d.tags) ? d.tags.map(str).filter(Boolean) : []
     };
     if(!b.title) throw new Error('no title came through');
-    EPUB.file = null;
+    EPUB.file = null; FROMLINK = true;
+    EPUBURL = /^https:\/\/(?:download\.)?archiveofourown\.(?:org|gay|com)\//i.test(str(d.epub)) ? str(d.epub) : '';
     load(b);
     setMsg('');
     history.replaceState(null, '', location.pathname + location.search);
@@ -917,7 +932,14 @@ function takeFromHash(){
 }
 
 // ---- put a new cover into the epub ----
-let EPUB = {file:null}, COVER = null;
+let EPUB = {file:null}, COVER = null, FROMLINK = false, EPUBURL = '';
+// the epub box is only needed when the fic came from a link; the download button needs both the epub and a cover
+function syncEpub(){
+  $('#epubSrc').hidden = !FROMLINK;
+  const a = $('#epubDl'); a.hidden = !EPUBURL; a.href = EPUBURL || '#';
+  $('#epubName').textContent = FROMLINK && EPUB.file ? EPUB.file.name : '';
+  $('#dl').disabled = !(EPUB.file && COVER);
+}
 
 // epub wants jpeg, png or gif; anything else the browser can decode (webp, avif) becomes a jpeg
 async function prepImage(file){
@@ -1023,17 +1045,30 @@ $('#coverFile').addEventListener('change', e => {
   p.dataset.url = p.src = URL.createObjectURL(f);
   p.hidden = false;
   $('#coverName').textContent = f.name;
-  $('#dl').disabled = false;
+  syncEpub();
   dlMsg('');
 });
+$('#pickEpub').addEventListener('click', () => $('#epubFile').click());
+$('#epubFile').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if(!f) return;
+  try{
+    const z = await JSZip.loadAsync(f);
+    if(!z.file('META-INF/container.xml')) throw new Error('that file does not look like an epub');
+    EPUB.file = f; syncEpub(); dlMsg('');
+  }catch(err){ dlMsg("Couldn't read that as an epub: " + err.message, true); }
+});
 $('#dl').addEventListener('click', async () => {
-  if(!EPUB.file || !COVER) return;
+  if(!EPUB.file){ dlMsg('Add the epub first (step 2 above).', true); return; }
+  if(!COVER) return;
   dlMsg('Building…');
   try{
     const blob = await buildEpub();
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = EPUB.file.name.replace(/\.epub$/i,'') + ' - new cover.epub';
+    // named exactly as the title; only characters that files can't hold (/ \ : * ? " < > |) are dropped
+    const nm = $('#title').value.replace(/[\/\\:*?"<>|\u0000-\u001f]/g,'').replace(/\s+/g,' ').trim().replace(/[. ]+$/,'');
+    a.download = (nm || EPUB.file.name.replace(/\.epub$/i,'').replace(/_/g,' ').trim() || 'book') + '.epub';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     dlMsg('Downloaded. If your reader still shows the old cover, re-import the book.');
@@ -1132,12 +1167,12 @@ function suggestMoods(){
 
 // clear everything about the current fic, keep your style settings
 $('#newFic').addEventListener('click', () => {
-  EPUB.file = null; COVER = null; held = 0;
+  EPUB.file = null; COVER = null; held = 0; FROMLINK = false; EPUBURL = '';
   $('#file').value = ''; $('#coverFile').value = '';
   const p = $('#coverPrev');
   if(p.dataset.url) URL.revokeObjectURL(p.dataset.url);
   p.removeAttribute('src'); delete p.dataset.url; p.hidden = true;
-  $('#coverName').textContent = ''; $('#coverPage').checked = false; $('#dl').disabled = true; dlMsg('');
+  $('#coverName').textContent = ''; $('#coverPage').checked = false; $('#epubFile').value = ''; syncEpub(); dlMsg('');
   ['title','author','fandom','tags','summary','object','prompt'].forEach(id => $('#'+id).value = '');
   $('#useSum').checked = false; $('#askFirst').checked = false;
   document.querySelector('input[name=imgMode][value=none]').checked = true; syncMode();
