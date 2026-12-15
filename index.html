@@ -542,9 +542,17 @@ function pickStyle(k, quiet){
   document.querySelectorAll('.card').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.k === k)));
   if(!quiet) build();
 }
-$('#styleBtn').addEventListener('click', () => toggleMenu($('#styleMenu').hidden));
-$('#styleMenu').addEventListener('click', e => { const c = e.target.closest('.card'); if(!c) return; pickStyle(c.dataset.k); toggleMenu(false); $('#styleBtn').focus(); });
-document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#styleMenu').hidden){ toggleMenu(false); $('#styleBtn').focus(); } });
+// run fn, then scroll so `el` sits at the same place on screen (collapsing a tall menu otherwise throws the page to the bottom)
+function keepPos(el, fn){
+  const y = el.getBoundingClientRect().top;
+  fn();
+  if(y < 0 || y > window.innerHeight){ el.scrollIntoView({block:'center'}); return; } // it was scrolled off (tall menu): bring it back
+  const d = el.getBoundingClientRect().top - y;
+  if(d) window.scrollBy(0, d);
+}
+$('#styleBtn').addEventListener('click', () => keepPos($('#styleBtn'), () => toggleMenu($('#styleMenu').hidden)));
+$('#styleMenu').addEventListener('click', e => { const c = e.target.closest('.card'); if(!c) return; keepPos($('#styleBtn'), () => { pickStyle(c.dataset.k); toggleMenu(false); }); $('#styleBtn').focus({preventScroll:true}); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#styleMenu').hidden){ keepPos($('#styleBtn'), () => toggleMenu(false)); $('#styleBtn').focus({preventScroll:true}); } });
 pickStyle('auto', true);
 // tags that hint at plot, or at content that shouldn't be pictured on a cover
 const HOLD = /death|dies|\bdie\b|dead|kill|murder|spoiler|ending|reveal|twist|betray|suicid|rape|non-?con|abuse|torture|pregnan|\bau\b.*(reveal)/i;
@@ -1011,11 +1019,13 @@ function colourPicker(id, max){
   };
   box.appendChild(custom);
   SWATCHES.forEach(([n,h]) => add(n,h));
-  box.addEventListener('click', e => { const b = e.target.closest('.sw[data-n]'); if(b) pick(b.dataset.n); });
+  box.addEventListener('click', e => { const b = e.target.closest('.sw[data-n]'); if(b) keepPos(b, () => pick(b.dataset.n)); });
   custom.querySelector('input').addEventListener('change', e => {
     const hex = e.target.value.toLowerCase();
-    if(!box.querySelector('.sw[data-n="'+hex+'"]')) add(hex, hex);
-    if(!chosen.includes(hex)) pick(hex);
+    keepPos(custom, () => {
+      if(!box.querySelector('.sw[data-n="'+hex+'"]')) add(hex, hex);
+      if(!chosen.includes(hex)) pick(hex);
+    });
   });
   sync(true);
   return {get:() => chosen, set:n => { chosen = n.slice(0,max); sync(); }, refresh:() => sync(true)};
@@ -1054,8 +1064,7 @@ function markMoods(){
 moodBox.addEventListener('click', e => {
   const b = e.target.closest('.chip'); if(!b) return;
   const m = MOODS[b.dataset.i];
-  PAL.set(sameSet(m.c, PAL.get()) ? [] : m.c);
-  markMoods();
+  keepPos(b, () => { PAL.set(sameSet(m.c, PAL.get()) ? [] : m.c); markMoods(); });
 });
 $('#paletteSw').addEventListener('click', markMoods);
 $('#paletteSw').addEventListener('change', markMoods);
