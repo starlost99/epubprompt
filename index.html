@@ -47,6 +47,13 @@ h1{font:700 clamp(1.7rem,5.6vw,2.9rem)/1.08 Unbounded,system-ui,sans-serif;margi
   border:2px dashed var(--edge);border-radius:8px 22px 22px 8px;background:var(--panel);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   box-shadow:0 18px 40px -18px var(--shadow);transition:border-color .15s,transform .2s,box-shadow .2s}
+.linkform{margin-top:1rem;display:flex;flex-direction:column;gap:.4rem}
+.linkform label{font-weight:600;font-size:.92rem}
+.linkform small{color:var(--muted)}
+.linkrow{display:flex;gap:.5rem}
+.linkrow input{flex:1;min-width:0}
+.linkrow button{padding:.6rem 1.1rem}
+@media (max-width:720px){.side{max-width:380px;margin:0 auto;width:100%}.side .slot{margin:0 auto}}
 .slot:hover,.slot.over,.slot:focus-within{border-color:var(--btn2);transform:translateY(-3px)}
 .slot input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;z-index:2}
 .slot::before{content:"\2726";position:absolute;top:14px;right:18px;font-size:1.3rem;color:var(--btn1);animation:tw 3.2s ease-in-out infinite}
@@ -161,14 +168,24 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
 <body>
 <main>
   <h1>Cover prompt maker</h1>
-  <p class="lede">Drop in a fic's epub and get a prompt that asks an AI for a cover with the mood and none of the plot. Everything runs in your browser; the file never leaves your device.</p>
+  <p class="lede">Drop in a fic's epub, or paste its AO3 link, and get a prompt that asks an AI for a cover with the mood and none of the plot. An epub never leaves your device; a link is looked up through a public proxy.</p>
 
   <div class="grid">
+    <div class="side">
     <label class="slot" id="drop">
       <input type="file" id="file" accept=".epub,application/epub+zip" aria-label="Choose an epub file">
       <span class="t" id="slotT">Drop an .epub here</span>
       <span class="s" id="slotS">or tap to choose one</span>
     </label>
+    <form class="linkform" id="linkForm">
+      <label for="link">Or paste an AO3 link</label>
+      <div class="linkrow">
+        <input type="text" id="link" placeholder="archiveofourown.org/works/123456" inputmode="url" autocomplete="off">
+        <button type="submit" id="linkGo">Fetch</button>
+      </div>
+      <small>The link is looked up through a free public proxy, so it can't see locked works.</small>
+    </form>
+    </div>
 
     <section class="panel" id="panel" hidden aria-label="Prompt settings">
       <p class="hint">Check what was read from the file and cut anything you don't want the AI to see. The prompt updates as you type.</p>
@@ -721,7 +738,7 @@ function build(){
       ask ? 'Before you make anything, suggest 6 different ideas for the main object, one short line each. Make them different in kind and tied to the title and mood. Then wait for me to pick one. Once I pick, make the cover from the brief below.' : false,
       ask ? '' : false,
       'Please generate a brand new image from scratch: a book cover for a fanfiction I\'m reading. Create it directly, portrait, exactly 1600 x 2560 px (5:8 ratio). If you can\'t hit that size exactly, keep the 5:8 ratio.',
-      useRef ? 'The only image I\'ve attached is a reference for inspiration (see below). Don\'t edit or modify it: the cover is a new picture.' : 'I haven\'t attached any image, and there is nothing to edit, extend or modify. This is a text-to-image request: draw the whole cover from the description below.',
+      useRef ? 'The attached image is only a style reference (see below). The cover itself is a new picture.' : false,
       '',
       `Title: "${title}"` + (author ? ` by ${author}` : ''),
       fandom ? `Fandom: ${fandom}` : false,
@@ -742,11 +759,13 @@ function build(){
       '- Take the visual idea from the mood or the title, not from the story.',
       faces ? '- No people or figures at all: show objects, places and symbols only.' : false,
       '- Keep the image wholesome, family-friendly and safe for work.',
-      'If a tag or the premise could point to a plot twist, ignore it and go by the overall mood.'
+      'If a tag or the premise could point to a plot twist, ignore it and go by the overall mood.',
+      '',
+      'Generate the new image now.'
     ].filter(x=>x!==false).join('\n');
   } else {
     out = [
-      (useRef ? 'Generate a brand new image inspired by the attached reference, not an edit of it: ' : 'Generate a brand new image from scratch, no existing image to edit: ') + (st.auto ? 'book cover' : st.art || st.aes ? 'artistic book cover' : 'minimalist book cover') + ', portrait 5:8 (1600x2560)',
+      (useRef ? 'Generate a brand new image in the style of the attached reference: ' : 'Generate a brand new image: ') + (st.auto ? 'book cover' : st.art || st.aes ? 'artistic book cover' : 'minimalist book cover') + ', portrait 5:8 (1600x2560)',
       st.desc,
       st.short,
       obj ? `main subject: ${obj}` : `subject drawn from the mood and the title "${title}", not the plot`,
@@ -781,6 +800,61 @@ async function handle(file){
     setMsg("Couldn't read that file as an epub. "+e.message, true);
   }
 }
+
+// ---- pull the metadata from an AO3 link instead of an epub ----
+// AO3 sends no CORS headers, so the page can't be fetched directly; try a few public proxies in turn
+const PROXIES = [
+  u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
+  u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+  u => 'https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(u)
+];
+async function fetchAo3(id){
+  const url = `https://archiveofourown.org/works/${id}?view_adult=true&view_full_work=false`;
+  let lastErr = null;
+  for(const p of PROXIES){
+    try{
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+      const r = await fetch(p(url), {signal:ctl.signal});
+      clearTimeout(t);
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      const html = await r.text();
+      const doc = new DOMParser().parseFromString(html,'text/html');
+      if(doc.querySelector('h2.title.heading')) return doc;
+      if(/Retry later|rate limit/i.test(doc.title+' '+(doc.body ? doc.body.textContent.slice(0,300) : ''))) throw new Error('AO3 is rate limiting; try again in a minute');
+      if(doc.querySelector('#signin, form#new_user')) throw new Error('that work is only visible to logged-in users');
+      throw new Error('no work found on that page');
+    }catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error('could not reach AO3');
+}
+async function readAo3(link){
+  const m = link.match(/archiveofourown\.(?:org|gay|com)\/(?:collections\/[^/]+\/)?works\/(\d+)/i);
+  if(!m) throw new Error('that does not look like an AO3 work link');
+  const doc = await fetchAo3(m[1]);
+  const txt = el => el ? el.textContent.trim() : '';
+  const all = sel => [...doc.querySelectorAll(sel)].map(txt).filter(Boolean);
+  const sum = doc.querySelector('.preface .summary blockquote.userstuff');
+  return {
+    title: txt(doc.querySelector('h2.title.heading')),
+    author: all('h3.byline.heading a[rel=author]').join(', ') || txt(doc.querySelector('h3.byline.heading')),
+    fandom: all('dd.fandom.tags a.tag').join(', '),
+    tags: all('dd.freeform.tags a.tag'),
+    summary: sum ? [...sum.querySelectorAll('p')].map(txt).filter(Boolean).join(' ') || txt(sum) : ''
+  };
+}
+$('#linkForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const link = $('#link').value.trim(); if(!link) return;
+  const btn = $('#linkGo'); btn.disabled = true; setMsg('Fetching from AO3…');
+  try{
+    const b = await readAo3(link);
+    EPUB.file = null;
+    load(b);
+    setMsg('');
+  }catch(err){
+    setMsg("Couldn't get that work: "+err.message+'. You can still drop in the epub.', true);
+  }finally{ btn.disabled = false; }
+});
 
 // ---- put a new cover into the epub ----
 let EPUB = {file:null}, COVER = null;
@@ -998,7 +1072,7 @@ function suggestMoods(){
 // clear everything about the current fic, keep your style settings
 $('#newFic').addEventListener('click', () => {
   EPUB.file = null; COVER = null; held = 0;
-  $('#file').value = ''; $('#coverFile').value = '';
+  $('#file').value = ''; $('#coverFile').value = ''; $('#link').value = '';
   const p = $('#coverPrev');
   if(p.dataset.url) URL.revokeObjectURL(p.dataset.url);
   p.removeAttribute('src'); delete p.dataset.url; p.hidden = true;
