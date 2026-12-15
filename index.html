@@ -991,12 +991,21 @@ const SUGRULES = [
   [/river|lake|water|painting|painter|artist|nostalgi|memor|pastoral|picnic|sunset|orchard|meadow|reminisc/, ['impressionist','dreamsky','gouache','sunlit','landscape']],
   [/identity|scrapbook|group chat|texting|chat fic|social media|messy|mixed|fandom|memory|diary|letters|found footage|zine/, ['collage','riso','wavetype','halftone','type']]
 ];
+// how many rules mention each style: styles that appear everywhere (gradient, surreal) get dampened
+const SUGFREQ = {};
+SUGRULES.forEach(([, keys]) => keys.forEach(k => { SUGFREQ[k] = (SUGFREQ[k] || 0) + 1; }));
+// distinct whole-word hits (so "glove" doesn't count as "love", and a repeated word counts once)
+const sugHits = (re, text) => new Set((text.match(new RegExp('\\b(?:' + re.source + ')', 'g')) || [])).size;
 function suggestStyles(){
-  const text = ['title','fandom','tags','summary'].map(id => $('#'+id).value).join(' ').toLowerCase();
+  // what you typed as the main object counts most, then the title, then summary, then tags; fandom barely counts
+  const FIELDS = [['object', 4], ['title', 3], ['summary', 1.5], ['tags', 1], ['fandom', 0.3]];
+  const texts = FIELDS.map(([id, w]) => [($('#'+id).value || '').toLowerCase(), w]);
   const score = {};
   SUGRULES.forEach(([re, keys]) => {
-    const n = (text.match(new RegExp(re.source, 'g')) || []).length; if(!n) return;
-    keys.forEach((k, i) => { score[k] = (score[k] || 0) + Math.min(n, 3) * (keys.length - i); });
+    let n = 0;
+    texts.forEach(([t, w]) => { if(t) n += w * Math.min(sugHits(re, t), 2); });
+    if(!n) return;
+    keys.forEach((k, i) => { score[k] = (score[k] || 0) + n * (keys.length - i) / Math.sqrt(SUGFREQ[k] || 1); });
   });
   const next = Object.keys(score).filter(k => STYLES[k]).sort((a, b) => score[b] - score[a]).slice(0, 5);
   if(next.length && next.length < 5 && !next.includes('auto')) next.push('auto');
