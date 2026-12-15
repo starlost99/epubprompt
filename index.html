@@ -1679,17 +1679,10 @@ $('#openGpt').addEventListener('click', () => {
   const web = 'https://chatgpt.com/';
 
   if(isIOS){
-    // Custom scheme opens the ChatGPT app directly; fall back to the website if it isn't installed
-    let left = false;
-    const onHide = () => { if(document.hidden) left = true; };
-    document.addEventListener('visibilitychange', onHide);
+    // App only, no web fallback
     location.href = 'chatgpt://';
-    setTimeout(() => {
-      document.removeEventListener('visibilitychange', onHide);
-      if(!left && !document.hidden) location.href = web;
-    }, 1200);
   } else if(isAndroid){
-    location.href = 'intent://chatgpt.com/#Intent;scheme=https;package=com.openai.chatgpt;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
+    location.href = 'intent://#Intent;scheme=chatgpt;package=com.openai.chatgpt;end';
   } else {
     window.open(web, '_blank', 'noopener');
   }
