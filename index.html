@@ -673,7 +673,7 @@ const PV = {
 };
 const prev = k => `<svg viewBox="0 0 104 166" aria-hidden="true" focusable="false">${PV[k]}</svg>`;
 const E = Object.entries(STYLES);
-const grp = (label, list, open, id) => `<details class="sec"${id ? ` id="${id}" hidden` : ''}${open ? ' open' : ''}><summary>${label}<small>${list.length || ''}</small></summary><div class="cards"${id ? ` id="${id}Cards"` : ''}>${list.map(([k,o]) => `<button type="button" class="card" data-k="${k}" aria-pressed="false"></button>`).join('')}</div></details>`;
+const grp = (label, list, open, id) => `<details class="sec"${id ? ` id="${id}" hidden` : ''}><summary>${label}<small>${list.length || ''}</small></summary><div class="cards"${id ? ` id="${id}Cards"` : ''}>${list.map(([k,o]) => `<button type="button" class="card" data-k="${k}" aria-pressed="false"></button>`).join('')}</div></details>`;
 $('#styleMenu').innerHTML = grp('Suggested for this fic', [], true, 'sugSec') + grp('Your favourites', [], true, 'favSec') + grp('Not sure?', E.filter(([,o]) => o.auto), true) + grp('Modern and minimal', E.filter(([,o]) => !o.art && !o.auto && !o.aes)) + grp('Aesthetic and moody', E.filter(([,o]) => o.aes)) + grp('Artistic and painterly', E.filter(([,o]) => o.art)) + '<p class="hint">Previews are rough sketches of each look. The AI will make something more polished. Add covers you made with a style (below the style button) and a small camera appears on its preview. Tap the camera to see all of yours.</p>';
 
 // ---- what each style is good for, your own notes, and suggestions for this fic
@@ -891,7 +891,7 @@ function suggestStyles(){
 }
 fillSection('favSec', Object.keys(NOTES).filter(x => NOTES[x].r > 0 && STYLES[x]));
 function toggleMenu(open){ const m=$('#styleMenu'); m.hidden = !open;
-  if(open){ const sel = m.querySelector('.card[aria-pressed=true]'); if(sel) sel.closest('details').open = true; } $('#styleBtn').setAttribute('aria-expanded', String(open)); }
+  $('#styleBtn').setAttribute('aria-expanded', String(open)); }
 function pickStyle(k, quiet){
   $('#style').value = k;
   $('#styleThumb').innerHTML = prev(k);
