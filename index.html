@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cover prompt maker</title>
-<meta name="description" content="Upload a fic's epub and get a prompt for an AI to make a non-spoilery cover. Runs in your browser; the file never leaves your device.">
+<meta name="description" content="Upload a fic's epub, or send it from AO3 with a bookmark, and get a prompt for an AI to make a non-spoilery cover. Runs in your browser; the file never leaves your device.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
@@ -47,12 +47,24 @@ h1{font:700 clamp(1.7rem,5.6vw,2.9rem)/1.08 Unbounded,system-ui,sans-serif;margi
   border:2px dashed var(--edge);border-radius:8px 22px 22px 8px;background:var(--panel);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   box-shadow:0 18px 40px -18px var(--shadow);transition:border-color .15s,transform .2s,box-shadow .2s}
-.linkform{margin-top:1rem;display:flex;flex-direction:column;gap:.4rem}
-.linkform label{font-weight:600;font-size:.92rem}
-.linkform small{color:var(--muted)}
-.linkrow{display:flex;gap:.5rem}
-.linkrow input{flex:1;min-width:0}
-.linkrow button{padding:.6rem 1.1rem}
+.bm{margin-top:1rem}
+.bm .chip{cursor:pointer}
+.steps{list-style:none;counter-reset:st;margin:.2rem 0 0;padding:0;display:grid;gap:.9rem}
+.steps[hidden],.bmhow[hidden]{display:none}
+.steps li{counter-increment:st;display:grid;gap:.25rem;padding-top:.8rem;border-top:1px solid var(--edge)}
+.steps li:first-child{border-top:0;padding-top:.2rem}
+.steps li::before{content:"STEP " counter(st);font-size:.7rem;font-weight:600;letter-spacing:.1em;color:var(--btn2)}
+.steps li>b{font:700 1rem Unbounded,system-ui,sans-serif;letter-spacing:-.01em}
+.steps li>span{color:var(--muted);font-size:.92rem}
+.steps li>span b{color:var(--ink)}
+.steps li>button{justify-self:start;margin-top:.3rem;padding:.55rem 1.2rem}
+kbd{font:inherit;font-size:.85em;padding:.05rem .45rem;border:1px solid var(--edge);border-radius:7px;background:var(--panel);color:var(--ink);white-space:nowrap}
+.bmDrag{display:inline-block;padding:.5rem 1rem;border-radius:999px;font-weight:600;text-decoration:none;color:var(--btn-ink);background:linear-gradient(180deg,var(--btn1),var(--btn2));cursor:grab}
+.bmuse{display:grid;gap:.3rem;padding:.8rem 1rem;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:.92rem}
+.bmuse span{color:var(--muted)}
+.mini{border-top:1px solid var(--edge);padding-top:.5rem}
+.mini summary{cursor:pointer;font-weight:600;font-size:.92rem}
+.mini ul{margin:.5rem 0 0;padding-left:1.2rem;color:var(--muted);font-size:.9rem;display:grid;gap:.3rem}
 @media (max-width:720px){.side{max-width:380px;margin:0 auto;width:100%}.side .slot{margin:0 auto}}
 .slot:hover,.slot.over,.slot:focus-within{border-color:var(--btn2);transform:translateY(-3px)}
 .slot input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;z-index:2}
@@ -168,7 +180,7 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
 <body>
 <main>
   <h1>Cover prompt maker</h1>
-  <p class="lede">Drop in a fic's epub, or paste its AO3 link, and get a prompt that asks an AI for a cover with the mood and none of the plot. An epub never leaves your device; a link is looked up through a public proxy.</p>
+  <p class="lede">Drop in a fic's epub, or send it straight from AO3 with a bookmark, and get a prompt that asks an AI for a cover with the mood and none of the plot. Nothing leaves your device.</p>
 
   <div class="grid">
     <div class="side">
@@ -177,14 +189,53 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
       <span class="t" id="slotT">Drop an .epub here</span>
       <span class="s" id="slotS">or tap to choose one</span>
     </label>
-    <form class="linkform" id="linkForm">
-      <label for="link">Or paste an AO3 link</label>
-      <div class="linkrow">
-        <input type="text" id="link" placeholder="archiveofourown.org/works/123456" inputmode="url" autocomplete="off">
-        <button type="submit" id="linkGo">Fetch</button>
+    <details class="pk bm" id="bm">
+      <summary><span>Open from AO3 with a bookmark</span></summary>
+      <div class="pkBody">
+        <small>Set it up once. After that, one tap on any fic on AO3 sends it here, even locked ones.</small>
+        <div class="chips" id="bmTabs" role="group" aria-label="Your device">
+          <button type="button" class="chip" data-os="ios" aria-pressed="true">iPhone or iPad</button>
+          <button type="button" class="chip" data-os="android" aria-pressed="false">Android</button>
+          <button type="button" class="chip" data-os="pc" aria-pressed="false">Computer</button>
+        </div>
+
+        <ol class="steps" data-os="ios">
+          <li><b>Copy the code</b><span>It's what the bookmark runs.</span><button type="button" class="bmCopy">Copy the code</button></li>
+          <li><b>Bookmark this page</b><span>Tap <kbd>Share</kbd>, then <b>Add Bookmark</b>, then <b>Save</b>. Don't see Share? Tap <kbd>&middot;&middot;&middot;</kbd> first.</span></li>
+          <li><b>Open your bookmarks</b><span>Tap <kbd>Bookmarks</kbd>. (Or <kbd>&middot;&middot;&middot;</kbd> then <b>Bookmarks</b>.)</span></li>
+          <li><b>Edit the new bookmark</b><span>It's called <b>Cover prompt maker</b>. Press and hold it, then tap <b>Edit</b>. Rename it if you like.</span></li>
+          <li><b>Swap the address for the code</b><span>Tap the address line (under the name), clear it with the little &#9421;, then press and hold and tap <b>Paste</b>. Tap <b>Done</b>.</span></li>
+        </ol>
+
+        <ol class="steps" data-os="android" hidden>
+          <li><b>Copy the code</b><span>It's what the bookmark runs.</span><button type="button" class="bmCopy">Copy the code</button></li>
+          <li><b>Bookmark this page</b><span>In Chrome tap <kbd>&#8942;</kbd>, then the star <kbd>&#9734;</kbd>.</span></li>
+          <li><b>Edit the bookmark</b><span>Tap <kbd>&#8942;</kbd>, then <b>Bookmarks</b>. Tap the <kbd>&#8942;</kbd> beside <b>Cover prompt maker</b>, then <b>Edit</b>.</span></li>
+          <li><b>Swap the address for the code</b><span>Clear the URL line, paste the code, and save. Name it something short like <b>Prompt</b>.</span></li>
+        </ol>
+
+        <ol class="steps" data-os="pc" hidden>
+          <li><b>Drag this to your bookmarks bar</b><span><a class="bmDrag" href="#" draggable="true">Open in Cover prompt maker</a></span></li>
+          <li><b>Or do it by hand</b><span>Copy the code, make a new bookmark, and paste the code in as its address.</span><button type="button" class="bmCopy">Copy the code</button></li>
+        </ol>
+
+        <div class="bmuse">
+          <b>To send a fic here</b>
+          <span class="bmhow" data-os="ios">Open any fic on AO3 (any chapter), tap <kbd>Bookmarks</kbd>, then <b>Cover prompt maker</b>.</span>
+          <span class="bmhow" data-os="android" hidden>Open any fic on AO3, tap the address bar and type the bookmark's name, then tap the suggestion with the bookmark icon. (Chrome on Android won't run it from the bookmarks list.)</span>
+          <span class="bmhow" data-os="pc" hidden>Open any fic on AO3 (any chapter) and click the bookmark.</span>
+        </div>
+        <details class="mini"><summary>Not working?</summary>
+          <ul>
+            <li>Use Safari on iPhone. Other browsers often won't run bookmarks like this.</li>
+            <li>Make sure you tapped the bookmark while on the fic's own page, not on a list of fics. If AO3 is showing its adult-content warning, tap <b>Proceed</b> first.</li>
+            <li>If nothing opens, allow pop-ups for AO3 once, then tap the bookmark again.</li>
+            <li>The address line must start with <b>javascript:</b>. If the bookmark still holds a web address, repeat the last step.</li>
+          </ul>
+        </details>
+        <small id="bmOrigin"></small>
       </div>
-      <small>The link is looked up through a free public proxy, so it can't see locked works.</small>
-    </form>
+    </details>
     </div>
 
     <section class="panel" id="panel" hidden aria-label="Prompt settings">
@@ -809,60 +860,61 @@ async function handle(file){
   }
 }
 
-// ---- pull the metadata from an AO3 link instead of an epub ----
-// AO3 sends no CORS headers, so the page can't be fetched directly; try a few public proxies in turn
-const PROXIES = [
-  u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
-  u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
-  u => 'https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(u)
-];
-async function fetchAo3(id){
-  const url = `https://archiveofourown.org/works/${id}?view_adult=true&view_full_work=false`;
-  let lastErr = null;
-  for(const p of PROXIES){
-    try{
-      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
-      const r = await fetch(p(url), {signal:ctl.signal});
-      clearTimeout(t);
-      if(!r.ok) throw new Error('HTTP '+r.status);
-      const html = await r.text();
-      const doc = new DOMParser().parseFromString(html,'text/html');
-      if(doc.querySelector('h2.title.heading')) return doc;
-      if(/Retry later|rate limit/i.test(doc.title+' '+(doc.body ? doc.body.textContent.slice(0,300) : ''))) throw new Error('AO3 is rate limiting; try again in a minute');
-      if(doc.querySelector('#signin, form#new_user')) throw new Error('that work is only visible to logged-in users');
-      throw new Error('no work found on that page');
-    }catch(e){ lastErr = e; }
-  }
-  throw lastErr || new Error('could not reach AO3');
+// ---- send a fic from AO3 with a bookmark ----
+// AO3 blocks other sites from fetching its pages, so instead a bookmark runs on the AO3 page itself,
+// reads the fic there, and opens this page with the details in the address after the #.
+const BM_JS = "(function(){try{var q=function(s){return document.querySelector(s)},t=function(e){return e?e.textContent.trim():''},a=function(s){return[].slice.call(document.querySelectorAll(s)).map(t).filter(Boolean)};var ti=q('h2.title.heading');if(!ti){alert('Open a fic on AO3 first (any chapter, past any adult warning), then tap the bookmark again.');return}var su=q('.preface .summary blockquote.userstuff');var d={title:t(ti),author:a('h3.byline.heading a[rel=author]').join(', ')||t(q('h3.byline.heading')),fandom:a('dd.fandom.tags a.tag').join(', '),tags:a('dd.freeform.tags a.tag').slice(0,40),summary:su?[].slice.call(su.querySelectorAll('p')).map(t).filter(Boolean).join(' ')||t(su):''};d.summary=d.summary.slice(0,1500);var u='@@URL@@\\x23fic='+encodeURIComponent(JSON.stringify(d));if(!window.open(u,'_blank'))location.href=u}catch(e){alert('Could not read this page: '+e.message)}})();";
+function appUrl(){ return location.href.split('#')[0].split('?')[0]; }
+// a javascript: address can't hold a literal # or % (the browser cuts or decodes them), so the page address is escaped inside the string
+function bookmarklet(){ return 'javascript:' + BM_JS.replace('@@URL@@', appUrl().replace(/%/g,'\\x25').replace(/#/g,'\\x23').replace(/'/g,'\\x27')); }
+
+async function copyText(text){
+  try{ await navigator.clipboard.writeText(text); return true; }catch(e){}
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.setAttribute('readonly',''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+  let ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
+  ta.remove(); return ok;
 }
-async function readAo3(link){
-  const m = link.match(/archiveofourown\.(?:org|gay|com)\/(?:collections\/[^/]+\/)?works\/(\d+)/i);
-  if(!m) throw new Error('that does not look like an AO3 work link');
-  const doc = await fetchAo3(m[1]);
-  const txt = el => el ? el.textContent.trim() : '';
-  const all = sel => [...doc.querySelectorAll(sel)].map(txt).filter(Boolean);
-  const sum = doc.querySelector('.preface .summary blockquote.userstuff');
-  return {
-    title: txt(doc.querySelector('h2.title.heading')),
-    author: all('h3.byline.heading a[rel=author]').join(', ') || txt(doc.querySelector('h3.byline.heading')),
-    fandom: all('dd.fandom.tags a.tag').join(', '),
-    tags: all('dd.freeform.tags a.tag'),
-    summary: sum ? [...sum.querySelectorAll('p')].map(txt).filter(Boolean).join(' ') || txt(sum) : ''
-  };
+document.querySelectorAll('.bmCopy').forEach(btn => btn.addEventListener('click', async () => {
+  const ok = await copyText(bookmarklet());
+  btn.textContent = ok ? 'Copied \u2713' : "Couldn't copy";
+  setTimeout(() => btn.textContent = 'Copy the code', 2500);
+}));
+function setOs(os){
+  document.querySelectorAll('#bmTabs .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.os===os)));
+  document.querySelectorAll('.steps, .bmhow').forEach(el => el.hidden = el.dataset.os !== os);
 }
-$('#linkForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const link = $('#link').value.trim(); if(!link) return;
-  const btn = $('#linkGo'); btn.disabled = true; setMsg('Fetching from AO3…');
+document.querySelectorAll('#bmTabs .chip').forEach(c => c.addEventListener('click', () => setOs(c.dataset.os)));
+(() => {
+  const ua = navigator.userAgent || '';
+  setOs(/Android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/i.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1) ? 'ios' : 'pc');
+  document.querySelector('.bmDrag').setAttribute('href', bookmarklet());
+  document.querySelector('.bmDrag').addEventListener('click', e => { e.preventDefault(); setMsg('Drag it to your bookmarks bar instead of clicking it.'); });
+  if(location.protocol === 'file:') $('#bmOrigin').textContent = 'Heads up: this page is open from a file on your device. The bookmark needs this page to be on the web, so put it online first and set the bookmark up from there.';
+})();
+
+// the bookmark lands here with #fic=<details>
+function takeFromHash(){
+  const m = location.hash.match(/^#fic=(.*)$/);
+  if(!m) return;
   try{
-    const b = await readAo3(link);
+    const d = JSON.parse(decodeURIComponent(m[1]));
+    const str = v => typeof v === 'string' ? v : '';
+    const b = {
+      title: str(d.title), author: str(d.author), fandom: str(d.fandom), summary: str(d.summary),
+      tags: Array.isArray(d.tags) ? d.tags.map(str).filter(Boolean) : []
+    };
+    if(!b.title) throw new Error('no title came through');
     EPUB.file = null;
     load(b);
     setMsg('');
+    history.replaceState(null, '', location.pathname + location.search);
+    $('#panel').scrollIntoView({behavior:'smooth', block:'start'});
   }catch(err){
-    setMsg("Couldn't get that work: "+err.message+'. You can still drop in the epub.', true);
-  }finally{ btn.disabled = false; }
-});
+    setMsg("Couldn't read the fic from AO3: " + err.message + '. You can still drop in the epub.', true);
+  }
+}
 
 // ---- put a new cover into the epub ----
 let EPUB = {file:null}, COVER = null;
@@ -1081,7 +1133,7 @@ function suggestMoods(){
 // clear everything about the current fic, keep your style settings
 $('#newFic').addEventListener('click', () => {
   EPUB.file = null; COVER = null; held = 0;
-  $('#file').value = ''; $('#coverFile').value = ''; $('#link').value = '';
+  $('#file').value = ''; $('#coverFile').value = '';
   const p = $('#coverPrev');
   if(p.dataset.url) URL.revokeObjectURL(p.dataset.url);
   p.removeAttribute('src'); delete p.dataset.url; p.hidden = true;
@@ -1110,6 +1162,8 @@ $('#copy').addEventListener('click', async () => {
   setMsg('Copied.');
   setTimeout(()=>setMsg(''), 1800);
 });
+takeFromHash();
+addEventListener('hashchange', takeFromHash);
 </script>
 </body>
 </html>
