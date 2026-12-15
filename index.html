@@ -625,10 +625,93 @@ const STYLES = {
     pal:'two high-contrast colours only',
     tp:'huge, warped and rippled, stacked over several lines and filling the whole cover, in a heavy sans-serif',
     ap:'small and straight at the bottom in the same typeface',
-    short:'the title lettering is the whole cover, warped and rippled like liquid, heavy sans-serif, two high-contrast colours'}
+    short:'the title lettering is the whole cover, warped and rippled like liquid, heavy sans-serif, two high-contrast colours'},
+
+  // gothic horror
+  keyhole:{goth:true,label:'Keyhole silhouette, flat red',
+    desc:'bold two-colour graphic horror poster, a huge solid black keyhole shape on a flat saturated red field, crisp vector edges',
+    comp:'a giant black keyhole filling most of the cover, perfectly centred, with the round top big enough to hold the title and the narrow slot below it; everything else is flat red with nothing else in it',
+    pal:'one saturated blood-red and pure black, with the lettering in the red',
+    tp:'large, stacked and centred inside the round part of the keyhole, in a tall high-contrast Didone-style serif, in the red',
+    ap:'small spaced serif capitals near the bottom, in the red',
+    no:'no gore, no blood splatter, no cartoon or bedsheet ghosts, no jack-o-lanterns, no neon colours, no lens flare, no clutter, no gradients, no texture, no extra shapes, no borders',
+    short:'flat saturated red field, one giant black keyhole silhouette, title set in red inside the round top, nothing else'},
+  doorway:{goth:true,label:'Open door, light spill',
+    desc:'minimalist horror poster, a single slightly open door as a cream shape against near-black, grungy printed paper texture',
+    comp:'a tall dark door seen straight on, ajar, with a sliver of pale cream light around its edge and spilling across the floor in a long wedge at the bottom of the cover; one small detail on the door such as a number plate or a crescent handle; the rest is empty darkness',
+    pal:'near-black charcoal, warm cream and one hot red for the lettering',
+    tp:'big, heavy and slightly condensed, set along the floor wedge of light at the bottom, in red with a slight distressed print texture',
+    ap:'small cream capitals tucked just above the title',
+    no:'no gore, no blood splatter, no cartoon or bedsheet ghosts, no jack-o-lanterns, no neon colours, no lens flare, no clutter, no people, no hallway clutter, no photo realism',
+    short:'near-black field, one door ajar with a sliver of cream light spilling onto the floor, one small detail on the door, grungy print texture'},
+  lightcut:{goth:true,label:'Cut-paper window light',
+    desc:'flat screen-print horror poster, black with cream and one hot orange-red, shapes cut like paper, slightly rough printed edges',
+    comp:'a dark interior reduced to flat shapes: one tall arched window in cream, and its light falling across the floor as bold orange-red geometric patches broken up by the dark shadow of the window bars; one small object lit by it (an open book, a chair or a cradle-like shape); lots of black',
+    pal:'warm black, cream and one orange-red',
+    tp:'hand-lettered flowing brush-script capitals and lowercase mixed, in cream, set in the upper right and slightly tilted',
+    ap:'small bold cream capitals at the very bottom',
+    no:'no gore, no blood splatter, no cartoon or bedsheet ghosts, no jack-o-lanterns, no neon colours, no lens flare, no clutter, no gradients, no photographic textures, no people, no 3D',
+    short:'black screen-print, one cream arched window, its light as bold orange-red floor patches cut by window-bar shadows, one small lit object'},
+  crimsonmanor:{goth:true,label:'Crimson manor silhouette',
+    desc:'gothic horror book cover, a black manor-house silhouette against a blood-red mottled sky, hand-cut paper layers, dark foliage framing the scene',
+    comp:'a tall gothic mansion with steep pointed towers and a few warm lit windows, seen straight on in solid black on a textured crimson sky with a thin crescent moon above it; dense black leaves and branches frame the top and sides like a vignette, and the ground at the bottom fades into dark foliage that holds the title',
+    pal:'deep crimson, near-black and warm cream for the lit windows and the lettering',
+    tp:'large, ornate and swirly in a Victorian display serif with curled flourishes, two lines, in warm cream with a slightly worn, inky texture, set in the dark foliage at the bottom third',
+    ap:'small elegant serif lowercase at the very bottom, in cream',
+    no:'no gore, no blood splatter, no cartoon or bedsheet ghosts, no jack-o-lanterns, no neon colours, no lens flare, no clutter, no people, no stars, no bats, no text other than the title and author',
+    short:'black gothic manor silhouette with a few warm lit windows, mottled crimson sky, thin crescent moon, black leaves framing the edges, ornate cream Victorian title in the dark foliage'},
+  mourning:{goth:true,label:'Mourning locket',
+    desc:'Victorian mourning-jewellery style, black ground with antique gold filigree, an oval cameo frame, quiet and formal',
+    comp:'a black cover with a thin gold double-line oval frame in the centre, and inside it one single dark object on aged cream (a dead rose, a key, a moth or a small bird, no people), with a little gold filigree at the corners and lots of black around it',
+    pal:'black, aged gold and soft cream',
+    tp:'small, widely letter-spaced serif capitals in antique gold, centred below the oval',
+    ap:'tiny serif capitals in the same gold at the bottom',
+    no:'no gore, no blood splatter, no cartoon or bedsheet ghosts, no jack-o-lanterns, no neon colours, no lens flare, no clutter, no people, no skulls, no glitter, no busy ornament',
+    short:'black cover, thin gold double-line oval frame with one dark object on aged cream inside, small gold filigree corners, spaced gold serif title'},
+  mothplate:{goth:true,label:'Gothic moth plate',
+    desc:'antique natural-history plate in a gothic palette, a single large pale moth drawn in fine detail on a deep black ground, like a museum specimen',
+    comp:'one big moth seen from above with spread wings and delicate feathery antennae, finely drawn in cream and sepia with a few small pinned-specimen touches such as a tiny numbered label, centred with lots of black space around it',
+    pal:'black, bone cream and sepia brown, with one small dull red detail',
+    tp:'small, spaced old-style serif capitals in cream across the top, like a specimen label',
+    ap:'tiny italic serif at the bottom, in cream',
+    no:'no gore, no blood splatter, no cartoon or bedsheet ghosts, no jack-o-lanterns, no neon colours, no lens flare, no clutter, no people, no bright colours, no gradients, no clutter',
+    short:'one large finely drawn pale moth with spread wings on deep black, specimen-label feel, bone cream and sepia, lots of black space'},
+  stainedglass:{goth:true,label:'Dark stained glass',
+    desc:'gothic stained-glass window, deep jewel-tone panes held in thick black lead lines, lit from behind, flat and graphic',
+    comp:'one tall pointed-arch window filling most of the cover with a simple rose or sunburst at the top, divided into bold angular panes in crimson, deep blue, amber and dark green, set against solid black stone around it, one pane left darker or cracked',
+    pal:'crimson, midnight blue, amber and dark green, with thick black leading',
+    tp:'small and carved-looking, in spaced gold capitals on the black stone below the window',
+    ap:'tiny capitals in the same gold at the bottom',
+    no:'no gore, no blood splatter, no cartoon or bedsheet ghosts, no jack-o-lanterns, no neon colours, no lens flare, no clutter, no people, no saints or religious figures, no photo realism, no glow',
+    short:'one tall pointed-arch stained-glass window in crimson, blue, amber and green with thick black lead lines, black stone around it, small gold title below'},
+  spirit:{goth:true,label:'Spirit photograph',
+    desc:'Victorian spirit photograph, a faded sepia daguerreotype with soft double-exposure ghosting, scratched and stained, oval vignette',
+    comp:'an oval sepia photograph on a dark tarnished mount showing an empty room or doorway, with a pale translucent second image of the same space ghosted over it, slightly offset, as if exposed twice; no people, only the faint sense that someone was there',
+    pal:'sepia, bone cream and tarnished brown-black',
+    tp:'small italic Victorian serif in cream on the dark mount below the oval, as if handwritten on the card',
+    ap:'tiny serif capitals under the title',
+    no:'no gore, no blood splatter, no cartoon or bedsheet ghosts, no jack-o-lanterns, no neon colours, no lens flare, no clutter, no people, no faces, no bright colours, no clean digital look',
+    short:'faded sepia oval daguerreotype of an empty room, pale ghosted double exposure, scratched and stained, dark tarnished mount, small italic title'},
+  wallpaper:{goth:true,label:'Rotting wallpaper',
+    desc:'close-up of old Victorian damask wallpaper, sickly colour, water-stained and peeling, flat graphic with printed texture',
+    comp:'the whole cover is a repeating faded damask pattern in a sickly colour, with one ragged torn hole or peeled patch in the middle revealing black darkness behind it, and the title sitting inside the dark hole; nothing else',
+    pal:'sickly mustard-green or faded blood-red wallpaper, tarnished darker pattern, and black',
+    tp:'medium, italic old-style serif in the same wallpaper colour, centred inside the dark hole',
+    ap:'tiny serif capitals in the same colour at the bottom of the hole',
+    no:'no gore, no blood splatter, no cartoon or bedsheet ghosts, no jack-o-lanterns, no neon colours, no lens flare, no clutter, no people, no furniture, no photo realism, no bright colours',
+    short:'faded sickly Victorian damask wallpaper filling the cover, one ragged torn hole showing black, title inside the hole'},
+  foil:{goth:true,label:'Gilded thorns, black foil',
+    desc:'dark gothic romance book cover, matte black with fine antique gold foil line-work, ornate and elegant',
+    comp:'a matte black cover with a thin gold double-line border, and one thorny rose stem climbing up the middle drawn in fine gold lines, with a single open rose bloom near the top; small gold corner ornaments; plenty of black space',
+    pal:'matte black and one antique gold',
+    tp:'elegant, tall and widely spaced high-contrast serif capitals in gold, centred near the bottom',
+    ap:'tiny spaced capitals in the same gold at the very bottom',
+    no:'no gore, no blood splatter, no cartoon or bedsheet ghosts, no jack-o-lanterns, no neon colours, no lens flare, no clutter, no people, no glitter, no extra colours, no photo realism',
+    short:'matte black with fine antique gold foil, thin double border, one thorny rose stem with an open bloom, spaced gold serif title'}
 };
 const T = (x,y,c,t='Low Tide',sz=12,a='') => `<text x="${x}" y="${y}" fill="${c}" font-family="Figtree,system-ui,sans-serif" font-weight="600" font-size="${sz}" ${a}>${t}</text>`;
 const R = (c) => `<rect width="104" height="166" fill="${c}"/>`;
+const TS = (x,y,c,t='Low Tide',sz=12,a='') => `<text x="${x}" y="${y}" fill="${c}" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="${sz}" ${a}>${t}</text>`;
 const PV = {
   flat: R('#f2a0c6')+T(8,22,'#1d1b45')+'<circle cx="66" cy="112" r="26" fill="#e0281f"/><circle cx="66" cy="112" r="10" fill="#1d1b45"/><rect x="62" y="78" width="8" height="8" fill="#1d1b45"/>',
   auto: R('#ffe08a')+T(8,22,'#3b2a00')+T(52,122,'#3b2a00','?',84,'text-anchor="middle"'),
@@ -669,12 +752,22 @@ const PV = {
   flatlay: R('#9fc5e8')+T(8,22,'#12365a')+'<circle cx="36" cy="102" r="18" fill="#fff4ea"/><circle cx="36" cy="102" r="10" fill="#9fc5e8"/><rect x="60" y="92" width="24" height="40" rx="3" fill="#e8734a"/><ellipse cx="44" cy="138" rx="22" ry="8" fill="#12365a"/>',
   pulp: R('#f3e3b8')+'<polygon points="0,166 104,70 104,166" fill="#d9482b"/><polygon points="0,166 70,166 104,120 104,166" fill="#1f3b5a" fill-opacity=".9"/>'+T(6,30,'#1f3b5a','LOW',28)+T(6,54,'#d9482b','TIDE',28)+'<circle cx="30" cy="112" r="14" fill="#f0b429"/>',
   cyanotype: R('#0f3a78')+T(8,22,'#e8f1ff')+'<g stroke="#e8f1ff" stroke-width="1.2" fill="none" stroke-linecap="round"><path d="M52 150 C50 120 54 96 52 58"/><path d="M52 124 C38 120 30 110 28 98 C42 100 50 108 52 124Z" fill="#e8f1ff" fill-opacity=".85"/><path d="M52 104 C66 100 74 90 76 78 C62 80 54 88 52 104Z" fill="#e8f1ff" fill-opacity=".85"/><path d="M52 80 C42 76 36 68 36 58 C46 60 52 68 52 80Z" fill="#e8f1ff" fill-opacity=".85"/></g>',
-  wavetype: R('#e8e03a')+'<g transform="skewX(-8)"><text x="12" y="58" fill="#2a2aff" font-family="Figtree,system-ui,sans-serif" font-weight="700" font-size="46" textLength="86" lengthAdjust="spacingAndGlyphs">LOW</text><text x="12" y="108" fill="#ff4a2a" font-family="Figtree,system-ui,sans-serif" font-weight="700" font-size="46" textLength="86" lengthAdjust="spacingAndGlyphs">TIDE</text><text x="12" y="158" fill="#2a2aff" font-family="Figtree,system-ui,sans-serif" font-weight="700" font-size="46" textLength="86" lengthAdjust="spacingAndGlyphs">FIC</text></g>'
+  wavetype: R('#e8e03a')+'<g transform="skewX(-8)"><text x="12" y="58" fill="#2a2aff" font-family="Figtree,system-ui,sans-serif" font-weight="700" font-size="46" textLength="86" lengthAdjust="spacingAndGlyphs">LOW</text><text x="12" y="108" fill="#ff4a2a" font-family="Figtree,system-ui,sans-serif" font-weight="700" font-size="46" textLength="86" lengthAdjust="spacingAndGlyphs">TIDE</text><text x="12" y="158" fill="#2a2aff" font-family="Figtree,system-ui,sans-serif" font-weight="700" font-size="46" textLength="86" lengthAdjust="spacingAndGlyphs">FIC</text></g>',
+  keyhole: R('#e8232b')+'<circle cx="52" cy="62" r="40" fill="#111"/><polygon points="32,92 72,92 94,166 10,166" fill="#111"/>'+TS(52,60,'#e8232b','LOW',24,'text-anchor="middle"')+TS(52,86,'#e8232b','TIDE',24,'text-anchor="middle"')+'<circle cx="52" cy="132" r="4.5" fill="#e8232b"/><polygon points="50,134 54,134 55,146 49,146" fill="#e8232b"/>',
+  doorway: R('#1b1b1b')+'<polygon points="22,24 84,20 84,132 22,138" fill="#f3e9c6"/><polygon points="27,30 76,36 76,126 27,130" fill="#1b1b1b"/><polygon points="12,166 92,166 84,132 22,138" fill="#f3e9c6"/>'+TS(51,70,'#f3e9c6','237',12,'text-anchor="middle"')+'<path d="M70 82 a5 5 0 1 0 0 10 a3.6 3.6 0 1 1 0 -10Z" fill="#f3e9c6"/>'+T(52,158,'#c8321f','LOW TIDE',11,'text-anchor="middle" font-weight="800"'),
+  lightcut: R('#1c1a20')+'<path d="M16 70 V40 Q16 22 30 22 Q44 22 44 40 V70Z" fill="#f4ead6" stroke="#ff4d12" stroke-width="2"/><line x1="30" y1="22" x2="30" y2="70" stroke="#ff4d12" stroke-width="2"/><line x1="16" y1="46" x2="44" y2="46" stroke="#ff4d12" stroke-width="2"/><polygon points="14,116 48,112 72,140 36,150" fill="#ff4d12"/><polygon points="52,112 86,124 80,146 76,146" fill="#ff4d12"/><line x1="44" y1="112" x2="58" y2="148" stroke="#1c1a20" stroke-width="3"/><rect x="48" y="72" width="22" height="30" rx="10" fill="#ff4d12" opacity=".85"/>'+TS(98,48,'#f4ead6','Low',20,'text-anchor="end" font-style="italic"')+TS(98,70,'#f4ead6','Tide',20,'text-anchor="end" font-style="italic"'),
+  crimsonmanor: '<defs><radialGradient id="gcm" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="#b3201f"/><stop offset="1" stop-color="#3a0707"/></radialGradient></defs><rect width="104" height="166" fill="url(#gcm)"/><path d="M40 38 a10 10 0 1 0 8 15 a8 8 0 1 1 -8 -15Z" fill="#f2b8a0"/><g fill="#120505"><rect x="26" y="84" width="52" height="48"/><polygon points="22,84 30,52 38,84"/><polygon points="66,84 74,50 82,84"/><polygon points="40,84 52,66 64,84"/></g><g fill="#ffe9c8"><rect x="29" y="92" width="3" height="5"/><rect x="29" y="106" width="3" height="5"/><rect x="48" y="104" width="4" height="8"/><rect x="72" y="92" width="3" height="5"/><rect x="70" y="106" width="3" height="5"/></g><g fill="#0c0303"><circle cx="0" cy="60" r="30"/><circle cx="104" cy="50" r="30"/><circle cx="8" cy="130" r="34"/><circle cx="98" cy="136" r="34"/><rect y="136" width="104" height="30"/></g>'+TS(52,152,'#f6e4cf','Low Tide',17,'text-anchor="middle" font-style="italic"'),
+  mourning: R('#13100e')+'<ellipse cx="52" cy="76" rx="34" ry="46" fill="none" stroke="#b8975a" stroke-width="2.5"/><ellipse cx="52" cy="76" rx="29" ry="41" fill="#ebdfc6"/><path d="M52 112 C50 96 54 84 52 62" stroke="#13100e" stroke-width="2" fill="none"/><circle cx="52" cy="58" r="8" fill="#13100e"/><circle cx="52" cy="58" r="3" fill="#ebdfc6"/><path d="M52 96 C40 94 36 86 36 80 C46 82 50 88 52 96Z" fill="#13100e"/>'+TS(52,146,'#b8975a','LOW TIDE',10,'text-anchor="middle" letter-spacing="1.5"')+'<path d="M36 154 Q52 148 68 154" stroke="#b8975a" fill="none" stroke-width=".8"/>',
+  mothplate: R('#101010')+'<g fill="#d9c9a8" stroke="#8a7650" stroke-width="1"><path d="M52 80 C30 56 8 62 8 90 C8 112 30 112 50 96Z"/><path d="M52 80 C74 56 96 62 96 90 C96 112 74 112 54 96Z"/><path d="M50 96 C34 108 28 130 38 134 C48 134 52 116 52 100Z"/><path d="M54 96 C70 108 76 130 66 134 C56 134 52 116 52 100Z"/></g><circle cx="26" cy="88" r="6" fill="#3a2e1c"/><circle cx="78" cy="88" r="6" fill="#3a2e1c"/><ellipse cx="52" cy="94" rx="4" ry="16" fill="#3a2e1c"/><circle cx="52" cy="76" r="4" fill="#3a2e1c"/><path d="M50 74 Q42 60 36 58 M54 74 Q62 60 68 58" stroke="#d9c9a8" fill="none"/>'+TS(52,28,'#d9c9a8','LOW TIDE',10,'text-anchor="middle" letter-spacing="1.5"')+'<rect x="40" y="148" width="24" height="9" fill="#d9c9a8"/>',
+  stainedglass: R('#0a0a0d')+'<defs><clipPath id="csg"><path d="M16 144 V68 Q16 22 52 14 Q88 22 88 68 V144Z"/></clipPath></defs><g clip-path="url(#csg)"><rect x="10" y="10" width="84" height="140" fill="#7a1020"/><polygon points="10,10 52,10 30,80" fill="#1f3a7a"/><polygon points="94,10 52,10 74,80" fill="#c98a1a"/><polygon points="10,80 52,70 40,150 10,150" fill="#1f5a4a"/><polygon points="94,80 52,70 64,150 94,150" fill="#5a1f6a"/><circle cx="52" cy="62" r="16" fill="#d4a02a"/><circle cx="52" cy="62" r="7" fill="#7a1020"/></g><path d="M16 144 V68 Q16 22 52 14 Q88 22 88 68 V144Z" fill="none" stroke="#0a0a0d" stroke-width="3"/><g stroke="#0a0a0d" stroke-width="2.5"><line x1="52" y1="14" x2="52" y2="144"/><line x1="16" y1="100" x2="88" y2="100"/></g>'+TS(52,159,'#e8c27a','LOW TIDE',9,'text-anchor="middle" letter-spacing="1.5"'),
+  spirit: '<defs><radialGradient id="gsp" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#d8c4a0"/><stop offset="1" stop-color="#4a3a28"/></radialGradient></defs><rect width="104" height="166" fill="#2a2018"/><ellipse cx="52" cy="80" rx="42" ry="60" fill="url(#gsp)"/><path d="M34 128 V70 Q34 48 52 48 Q70 48 70 70 V128Z" fill="#f6ecd8" opacity=".55"/><path d="M42 134 V80 Q42 58 60 58 Q78 58 78 80 V134Z" fill="#fff" opacity=".3"/><ellipse cx="52" cy="80" rx="42" ry="60" fill="none" stroke="#8a6f48" stroke-width="2"/>'+TS(52,156,'#d8c4a0','Low Tide',12,'text-anchor="middle" font-style="italic"'),
+  wallpaper: '<defs><pattern id="pwp" width="20" height="26" patternUnits="userSpaceOnUse"><path d="M10 2 C16 8 16 14 10 18 C4 14 4 8 10 2Z" fill="#7d7129"/><circle cx="10" cy="22" r="2" fill="#7d7129"/><path d="M0 12 Q4 8 0 4 M20 12 Q16 8 20 4" stroke="#7d7129" fill="none"/></pattern></defs><rect width="104" height="166" fill="#b3a43e"/><rect width="104" height="166" fill="url(#pwp)"/><path d="M26 62 L52 44 L82 56 L76 96 L86 128 L50 140 L28 122 L36 90Z" fill="#0d0c08"/><path d="M26 62 L52 44 L40 72Z" fill="#8f8230"/>'+TS(54,98,'#b3a43e','Low Tide',13,'text-anchor="middle" font-style="italic"'),
+  foil: R('#0d0b0c')+'<rect x="8" y="8" width="88" height="150" fill="none" stroke="#c9a24a" stroke-width="1.5"/><rect x="12" y="12" width="80" height="142" fill="none" stroke="#c9a24a" stroke-width=".6"/><path d="M52 130 C40 112 64 98 52 80 C44 70 56 64 52 56" fill="none" stroke="#c9a24a" stroke-width="2"/><g fill="#c9a24a"><polygon points="48,112 40,108 47,118"/><polygon points="56,96 64,92 57,102"/><polygon points="49,78 42,74 48,84"/></g><circle cx="52" cy="44" r="13" fill="none" stroke="#c9a24a" stroke-width="2"/><circle cx="52" cy="44" r="8" fill="none" stroke="#c9a24a" stroke-width="1.5"/><circle cx="52" cy="44" r="3.5" fill="#c9a24a"/>'+TS(52,146,'#c9a24a','LOW TIDE',10,'text-anchor="middle" letter-spacing="2"')
 };
 const prev = k => `<svg viewBox="0 0 104 166" aria-hidden="true" focusable="false">${PV[k]}</svg>`;
 const E = Object.entries(STYLES);
 const grp = (label, list, open, id) => `<details class="sec"${id ? ` id="${id}" hidden` : ''}><summary>${label}<small>${list.length || ''}</small></summary><div class="cards"${id ? ` id="${id}Cards"` : ''}>${list.map(([k,o]) => `<button type="button" class="card" data-k="${k}" aria-pressed="false"></button>`).join('')}</div></details>`;
-$('#styleMenu').innerHTML = grp('Suggested for this fic', [], true, 'sugSec') + grp('Your favourites', [], true, 'favSec') + grp('Not sure?', E.filter(([,o]) => o.auto), true) + grp('Modern and minimal', E.filter(([,o]) => !o.art && !o.auto && !o.aes)) + grp('Aesthetic and moody', E.filter(([,o]) => o.aes)) + grp('Artistic and painterly', E.filter(([,o]) => o.art)) + '<p class="hint">Previews are rough sketches of each look. The AI will make something more polished. Add covers you made with a style (below the style button) and a small camera appears on its preview. Tap the camera to see all of yours.</p>';
+$('#styleMenu').innerHTML = grp('Suggested for this fic', [], true, 'sugSec') + grp('Your favourites', [], true, 'favSec') + grp('Not sure?', E.filter(([,o]) => o.auto), true) + grp('Gothic horror', E.filter(([,o]) => o.goth), true) + grp('Modern and minimal', E.filter(([,o]) => !o.art && !o.auto && !o.aes && !o.goth)) + grp('Aesthetic and moody', E.filter(([,o]) => o.aes)) + grp('Artistic and painterly', E.filter(([,o]) => o.art)) + '<p class="hint">Previews are rough sketches of each look. The AI will make something more polished. Add covers you made with a style (below the style button) and a small camera appears on its preview. Tap the camera to see all of yours.</p>';
 
 // ---- what each style is good for, your own notes, and suggestions for this fic
 const INFO = {
@@ -715,7 +808,17 @@ const INFO = {
   flatlay:['Cosy, coffee-shop, bookish, or lifestyle fics.','Overhead arrangement of a few objects on one colour. Clean and friendly.'],
   pulp:['Mystery, adventure, noir, spy fics; anything a bit campy.','Vintage paperback with slanted shapes and bold colours.'],
   cyanotype:['Nature, science, botanical, ghostly or historical fics.','White-on-deep-blue sun print. Striking, monochrome.'],
-  wavetype:['Chaotic, funny, music or internet-era fics.','Warped, loud type as the artwork on a bright colour.']
+  wavetype:['Chaotic, funny, music or internet-era fics.','Warped, loud type as the artwork on a bright colour.'],
+  keyhole:['Dark secrets, locked rooms, obsession, anything about something hidden behind a door.','Flat red field, giant black keyhole, title in the round top. Very bold and readable as a thumbnail.'],
+  doorway:['Haunted houses, hotels, dread, the room you should not open.','Near-black with one door ajar and a wedge of pale light. Minimal and tense.'],
+  lightcut:['Domestic horror, paranoia, cults, 60s-70s psychological horror.','Black screen-print with orange-red window light across the floor. Retro and unsettling.'],
+  crimsonmanor:['Classic gothic: manors, inheritance, secrets in old houses, dark academia horror.','Black mansion on a blood-red sky, leaves framing it, ornate swirly title. Most atmospheric, closest to a real gothic paperback.'],
+  mourning:['Victorian grief, ghost romance, widows, quiet formal gothic.','Black and antique gold, oval cameo frame with one dark object inside. Elegant and sad.'],
+  mothplate:['Gothic with a naturalist or academic edge, death and decay, obsession with collecting.','Single big pale moth drawn like a museum plate on black. Quiet and eerie.'],
+  stainedglass:['Gothic with church or cathedral settings, cults, ritual, ornate gothic romance.','Jewel-tone pointed-arch window with thick black lead lines. Rich and dramatic.'],
+  spirit:['Ghost stories, seances, haunting and memory, period horror.','Faded sepia oval photo with a ghosted double exposure of an empty room. Antique and creepy.'],
+  wallpaper:['Psychological horror, madness, isolation in a house, slow unraveling.','Sickly peeling damask wallpaper with a torn black hole holding the title.'],
+  foil:['Gothic romance, dark romance, vampires, thorny love stories.','Matte black with fine gold foil linework, thorny rose and double border. Polished and romantic.']
 };
 const NOTES_KEY = 'coverPromptStyleNotes';
 let NOTES = {};
@@ -862,6 +965,10 @@ document.addEventListener('keydown', e => {
 });
 // suggest styles from the fic's title, fandom, tags and summary
 const SUGRULES = [
+  [/gothic|manor|mansion|estate|haunted house|haunting|ghost|ghosts|seance|spirit|inherit|crumbling|castle|abbey|gloomy|dread|victorian|macabre|mourning|widow|asylum|ancestral|hotel/, ['crimsonmanor','keyhole','doorway','spirit','mourning','wallpaper']],
+  [/vampire|blood|bite|immortal|dark romance|obsession|possessive|thorn|rose|forbidden|cathedral|church|cult|ritual/, ['foil','stainedglass','crimsonmanor','mourning','lightcut']],
+  [/madness|paranoia|gaslight|psychological|insane|unreliable|locked|secret|hidden|house|room|door/, ['keyhole','wallpaper','doorway','lightcut','mothplate']],
+  [/moth|insect|specimen|collector|taxiderm|natural history|naturalist|decay|rot/, ['mothplate','mourning','spirit','crimsonmanor']],
   [/cosy|cozy|winter|snow|fireplace|hot chocolate|holiday|christmas|domestic|bakery|cafe|coffee|fluff|blanket/, ['sunlit','gouache','flatlay','still','midcentury']],
   [/angst|dark|horror|thriller|tragedy|gothic|grief|death|revenge|haunt|ghost|murder|survival|trauma|cabin|forest|isolat/, ['chiaroscuro','cinematic','nightwindow','landscape','halftone','duotone']],
   [/romance|pining|slow burn|love|crush|confession|first kiss|wedding|fake dating|soulmate/, ['gradient','dreamsky','sunlit','artnouveau','macro','line']],
@@ -1103,7 +1210,7 @@ function build(){
   const objLine = obj ? `- Main object: ${obj}. Make it the single focal point.`
     : ask ? '- Main object: the one I pick from your ideas.'
     : '- Main object: you choose. Brainstorm a few candidates tied to the title and mood, then pick the least obvious one that still fits.';
-  const NO = collage ? 'no collage, no grid, no panels, no tile edges, no borders or frames, no underlines or decorative lines, no stars, sparkles or glitter, no busy background' : 'no crumpled paper or paper texture, no film grain or noise overlay, no underlines or decorative lines, no stars, sparkles or glitter, no borders or frames, no glow, no vignette, no busy background, no clutter';
+  const NO = collage ? 'no collage, no grid, no panels, no tile edges, no borders or frames, no underlines or decorative lines, no stars, sparkles or glitter, no busy background' : st.no ? st.no : 'no crumpled paper or paper texture, no film grain or noise overlay, no underlines or decorative lines, no stars, sparkles or glitter, no borders or frames, no glow, no vignette, no busy background, no clutter';
   const look = v('titleLook') || 'auto', TL = TITLE_LOOKS[look] || TITLE_LOOKS.auto, sty = art ? {} : st;
   const tp = look==='auto' ? (sty.tp || TL.tp) : TL.tp;
   const ap = look==='auto' ? (sty.ap || (sty.tp ? 'small at the bottom left in the same typeface' : TL.ap)) : TL.ap;
@@ -1173,10 +1280,10 @@ function build(){
       tags.length ? `Mood and genre cues from the author's tags: ${tags.join(', ')}` : false,
       (useSum && summary) ? `Premise, for tone only (do not illustrate it): ${summary}` : false,
       '',
-      collage ? 'The look I want: match the attached image\'s mood, colour grade, lighting and texture. It should feel like one cinematic still, with one clear focal point.' : st.auto ? 'The look I want: you choose the visual style that best suits the title and mood. It can be modern and graphic or painterly, but pick one approach and commit to it. Keep it calm and uncluttered, with one clear focal point.' : st.art || st.aes ? 'The look I want: a considered, artistic piece with real visual interest, but calm and uncluttered, with one clear focal point.' : 'The look I want: modern, simple and graphic, like a minimalist poster. Simplicity matters more than detail.',
+      collage ? 'The look I want: match the attached image\'s mood, colour grade, lighting and texture. It should feel like one cinematic still, with one clear focal point.' : st.auto ? 'The look I want: you choose the visual style that best suits the title and mood. It can be modern and graphic or painterly, but pick one approach and commit to it. Keep it calm and uncluttered, with one clear focal point.' : st.art || st.aes || st.goth ? 'The look I want: a considered, artistic piece with real visual interest, but calm and uncluttered, with one clear focal point.' : 'The look I want: modern, simple and graphic, like a minimalist poster. Simplicity matters more than detail.',
       mode==='moodboard' ? 'I\'ve attached a moodboard collage. Ignore its grid layout completely: the cover must be one single full-bleed image, not a collage, grid, panels or borders. First read the moodboard and take only its colour palette, lighting, texture and the kinds of places and objects that keep recurring. Then use those to make one new image with a single focal point. Don\'t copy any one tile.' : false,
       mode==='merge' ? 'I\'ve attached a collage of several images. Merge it into one scene: pick two or three of its most striking tiles and combine them into a single coherent composition, for example one as the setting, one as the light source or focal point, and one as a small foreground detail. Keep the collage\'s colour grade and texture. The result must be one full-bleed image with no grid, panels, borders or tile edges.' : false,
-      (useRef && !collage) ? `I've attached a reference cover for inspiration only. Create a brand new image: match its ${st.art || st.aes || st.auto ? 'restraint, colour sensibility' : 'simplicity, flat colour'} and layout${look==='auto' ? ' and typography' : ''}, but not its subject.` : false,
+      (useRef && !collage) ? `I've attached a reference cover for inspiration only. Create a brand new image: match its ${st.art || st.aes || st.goth || st.auto ? 'restraint, colour sensibility' : 'simplicity, flat colour'} and layout${look==='auto' ? ' and typography' : ''}, but not its subject.` : false,
       `- Style: ${st.desc}.`,
       `- Composition: ${st.comp}.`,
       objLine,
@@ -1195,7 +1302,7 @@ function build(){
     ].filter(x=>x!==false).join('\n');
   } else {
     out = [
-      (mode==='moodboard' ? 'Generate a brand new single image from the attached moodboard, ignore its collage layout, use only its palette, lighting, texture and recurring elements: ' : mode==='merge' ? 'Generate a brand new single image that merges two or three tiles of the attached collage into one scene, same colour grade and texture, no grid, no panels, no tile edges: ' : useRef ? 'Generate a brand new image in the style of the attached reference: ' : 'Generate a brand new image: ') + (st.auto ? 'book cover' : st.art || st.aes ? 'artistic book cover' : 'minimalist book cover') + ', portrait 5:8 (1600x2560)',
+      (mode==='moodboard' ? 'Generate a brand new single image from the attached moodboard, ignore its collage layout, use only its palette, lighting, texture and recurring elements: ' : mode==='merge' ? 'Generate a brand new single image that merges two or three tiles of the attached collage into one scene, same colour grade and texture, no grid, no panels, no tile edges: ' : useRef ? 'Generate a brand new image in the style of the attached reference: ' : 'Generate a brand new image: ') + (st.auto ? 'book cover' : st.art || st.aes || st.goth ? 'artistic book cover' : 'minimalist book cover') + ', portrait 5:8 (1600x2560)',
       collage ? 'look: one cinematic still matching the attached image\'s mood, colour grade, lighting and texture, one clear focal point, uncluttered' : st.desc,
       collage ? '' : st.short,
       obj ? `main subject: ${obj}` : `subject drawn from the mood and the title "${title}", not the plot`,
