@@ -985,7 +985,11 @@ const SUGRULES = [
   [/comfort|healing|sleep|bedtime|cuddl|hurt\/comfort|recovery/, ['dreamsky','gradient','planes','line','sumi','nightwindow']],
   [/vampire|werewolf|supernatural|undead|curse|witchcraft|occult|folk horror|cult/, ['chiaroscuro','linocut','nightwindow','surreal','woodblock']],
   [/garden|flower|nature|botanical|farm|cottage|woods|bees?\b/, ['specimen','gouache','landscape','cyanotype','sumi']],
-  [/longing|distance|lonely|loneliness|alone|melanchol|quiet|regret/, ['line','planes','sumi','nightwindow','negative']]
+  [/longing|distance|lonely|loneliness|alone|melanchol|quiet|regret/, ['line','planes','sumi','nightwindow','negative']],
+  [/funny|crack|humou?r|comedy|silly|quirky|bright|found family|college au|slice of life|banter|chaos gremlin/, ['cutshapes','geometric','flat','midcentury','riso']],
+  [/standing out|odd one|different|hidden|identical|clone|twin|crowd|mask|undercover|secret identity|ordinary|normal|blend in|disguise/, ['pattern','concept','negative','swiss','geometric']],
+  [/river|lake|water|painting|painter|artist|nostalgi|memor|pastoral|picnic|sunset|orchard|meadow|reminisc/, ['impressionist','dreamsky','gouache','sunlit','landscape']],
+  [/identity|scrapbook|group chat|texting|chat fic|social media|messy|mixed|fandom|memory|diary|letters|found footage|zine/, ['collage','riso','wavetype','halftone','type']]
 ];
 function suggestStyles(){
   const text = ['title','fandom','tags','summary'].map(id => $('#'+id).value).join(' ').toLowerCase();
@@ -995,6 +999,7 @@ function suggestStyles(){
     keys.forEach((k, i) => { score[k] = (score[k] || 0) + Math.min(n, 3) * (keys.length - i); });
   });
   const next = Object.keys(score).filter(k => STYLES[k]).sort((a, b) => score[b] - score[a]).slice(0, 5);
+  if(next.length && next.length < 5 && !next.includes('auto')) next.push('auto');
   if(next.join() === SUG.join()) return;
   SUG = next; fillSection('sugSec', SUG); refreshCards(); renderInfo();
 }
