@@ -119,6 +119,19 @@ button:active{transform:translateY(1px)}
 .dim{opacity:.4}
 fieldset.checks{border:0;padding:0;margin:0;min-width:0}
 fieldset.checks legend{font-weight:600;font-size:.92rem;padding:0;margin-bottom:.35rem}
+.swatches{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.2rem .15rem}
+.sw{--c:#888;--tick:#000;position:relative;width:1.9rem;height:1.9rem;padding:0;border-radius:50%;border:0;cursor:pointer;
+  background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.22),0 0 0 1px rgba(255,255,255,.35);transition:transform .12s}
+.sw:hover{transform:scale(1.12);filter:none}
+.sw:active{transform:scale(.96)}
+.sw[aria-pressed=true]{box-shadow:inset 0 0 0 1px rgba(0,0,0,.22),0 0 0 2px var(--field),0 0 0 4px var(--btn2)}
+.sw[aria-pressed=true]::after{content:"\2713";position:absolute;inset:0;display:grid;place-items:center;font-size:.9rem;font-weight:700;color:var(--tick)}
+.sw.custom{display:grid;place-items:center;overflow:hidden;background:conic-gradient(#f33,#fd3,#3d6,#3cf,#63f,#f3c,#f33)}
+.sw.custom::before{content:"+";color:#fff;font-weight:700;font-size:1.1rem;line-height:1;text-shadow:0 0 3px rgba(0,0,0,.6)}
+.sw.custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.sw.custom:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.selTxt{font-weight:400;font-size:.85rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.sw{transition:none}}
 #dlNote{color:var(--muted);font-size:.9rem}
 #dlNote.err{color:#b3123f}
 @media (prefers-color-scheme:dark){#dlNote.err{color:#ff9aa8}}
@@ -169,17 +182,21 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
         <div class="f noart"><span>Style</span><button type="button" id="styleBtn" class="pick" aria-expanded="false" aria-controls="styleMenu"><span id="styleThumb"></span><span id="styleName"></span></button><input type="hidden" id="style" value="auto"></div>
       </div>
       <div id="styleMenu" class="menu noart" hidden></div>
-      <div class="row">
-        <label class="f noart">Colours <small>Optional, e.g. "pink, red, navy".</small>
-          <input type="text" id="palette"></label>
-        <label class="f noart">Main object <small>Optional. Blank lets the AI choose.</small>
-          <input type="text" id="object" placeholder="e.g. a lighthouse"></label>
+      <div class="f noart" role="group" aria-labelledby="palL">
+        <span id="palL">Colours <small>Optional. Pick up to 5, or leave empty to let the AI choose.</small></span>
+        <div class="swatches" id="paletteSw"></div>
+        <input type="hidden" id="palette">
+        <span class="selTxt" id="paletteSel"></span>
       </div>
-      <div class="row">
-        <label class="f notxt">Title look <small>Lettering style and where it sits.</small>
-          <select id="titleLook"></select></label>
-        <label class="f notxt">Text colour <small>Optional. Blank lets the AI choose.</small>
-          <input type="text" id="textColor" placeholder="e.g. cream"></label>
+      <label class="f noart">Main object <small>Optional. Blank lets the AI choose.</small>
+        <input type="text" id="object" placeholder="e.g. a lighthouse"></label>
+      <label class="f notxt">Title look <small>Lettering style and where it sits.</small>
+        <select id="titleLook"></select></label>
+      <div class="f notxt" role="group" aria-labelledby="tcL">
+        <span id="tcL">Text colour <small>Optional. Pick one, or leave empty to let the AI choose.</small></span>
+        <div class="swatches" id="textColorSw"></div>
+        <input type="hidden" id="textColor">
+        <span class="selTxt" id="textColorSel"></span>
       </div>
       <label class="f notxt">Avoid <small>Anything you keep getting that you don't want.</small>
         <input type="text" id="avoid" placeholder="e.g. cassette tapes, pink background"></label>
@@ -861,6 +878,48 @@ $('#dl').addEventListener('click', async () => {
     dlMsg('Downloaded. If your reader still shows the old cover, re-import the book.');
   }catch(e){ dlMsg("Couldn't build the epub. " + e.message, true); }
 });
+
+// colour swatches: fill a hidden text field with the chosen colour names, so the prompt code is unchanged
+const SWATCHES = [['pink','#ff8fc4'],['hot pink','#ec2f8f'],['red','#d9362b'],['burgundy','#7a1030'],['orange','#ef8a2f'],['peach','#f6b8a0'],['yellow','#f5cf3d'],['gold','#c9a227'],
+  ['sage green','#a9bf9a'],['green','#3f9a5a'],['teal','#1f8a8a'],['sky blue','#7fb8e8'],['blue','#2f5de4'],['navy','#1d2b5a'],['lilac','#c9b3ee'],['purple','#7a4fc4'],
+  ['brown','#7a4a2a'],['cream','#f6ecd8'],['grey','#8a8a92'],['black','#141414'],['white','#ffffff']];
+function colourPicker(id, max){
+  const box = $('#'+id+'Sw'), out = $('#'+id), txt = $('#'+id+'Sel');
+  let chosen = [];
+  const dark = h => { const n = parseInt(h.slice(1),16); return 0.299*(n>>16) + 0.587*((n>>8)&255) + 0.114*(n&255) < 150; };
+  const custom = document.createElement('label');
+  custom.className = 'sw custom'; custom.title = 'Pick any colour';
+  custom.innerHTML = '<input type="color" value="#ff8fc4" aria-label="Pick a custom colour">';
+  const sync = skip => {
+    box.querySelectorAll('.sw[data-n]').forEach(b => b.setAttribute('aria-pressed', String(chosen.includes(b.dataset.n))));
+    out.value = chosen.join(', ');
+    txt.textContent = chosen.length ? 'Selected: ' + out.value : 'None selected, the AI will choose.';
+    if(!skip) build();
+  };
+  const add = (name, hex) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sw'; b.dataset.n = name; b.title = name;
+    b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', 'false');
+    b.style.setProperty('--c', hex); b.style.setProperty('--tick', dark(hex) ? '#fff' : '#000');
+    box.insertBefore(b, custom);
+  };
+  const pick = n => {
+    if(chosen.includes(n)) chosen = chosen.filter(x => x !== n);
+    else { chosen.push(n); if(chosen.length > max) chosen.shift(); }
+    sync();
+  };
+  box.appendChild(custom);
+  SWATCHES.forEach(([n,h]) => add(n,h));
+  box.addEventListener('click', e => { const b = e.target.closest('.sw[data-n]'); if(b) pick(b.dataset.n); });
+  custom.querySelector('input').addEventListener('change', e => {
+    const hex = e.target.value.toLowerCase();
+    if(!box.querySelector('.sw[data-n="'+hex+'"]')) add(hex, hex);
+    if(!chosen.includes(hex)) pick(hex);
+  });
+  sync(true);
+}
+colourPicker('palette', 5);
+colourPicker('textColor', 1);
 
 // clear everything about the current fic, keep your style settings
 $('#newFic').addEventListener('click', () => {
