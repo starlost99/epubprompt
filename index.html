@@ -196,6 +196,19 @@ fieldset.checks legend{font-weight:600;font-size:.92rem;padding:0;margin-bottom:
 .chip{display:inline-flex;align-items:center;gap:.5rem;font:inherit;font-size:.82rem;font-weight:500;color:var(--ink);background:var(--panel);
   border:1px solid var(--line);border-radius:999px;padding:.3rem .75rem .3rem .45rem;box-shadow:none}
 .chip:hover{transform:none;filter:none;border-color:var(--btn2)}
+.surp{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:-.4rem 0 1rem}
+.surp small{color:var(--muted);flex:1 1 14rem}
+.fromPic{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:.2rem 0}
+.fromPic small{color:var(--muted);flex:1 1 12rem}
+.combos{display:flex;flex-wrap:wrap;gap:.45rem;margin:-.5rem 0 1rem}
+.combos[hidden]{display:none}
+.combos .chip{padding-left:.45rem;cursor:pointer}
+.combos .chip i{font-style:normal;opacity:.6;padding:0 .15rem;margin-left:.1rem}
+.combos .chip i:hover{opacity:1;color:var(--btn2)}
+.dice{display:inline-block;width:1.3em;text-align:center}
+.dice.roll{animation:roll .55s ease-out}
+@keyframes roll{0%{transform:rotate(0) scale(1)}50%{transform:rotate(200deg) scale(1.35)}100%{transform:rotate(360deg) scale(1)}}
+@media (prefers-reduced-motion:reduce){.dice.roll{animation:none}}
 .chip[aria-pressed=true]{border-color:var(--btn2);background:color-mix(in srgb,var(--btn1) 14%,transparent)}
 .chip .dots{display:inline-flex;padding-right:.2rem}
 .chip .dots i{width:.85rem;height:.85rem;border-radius:50%;margin-right:-.25rem;box-shadow:0 0 0 1.5px var(--field),inset 0 0 0 1px rgba(0,0,0,.18)}
@@ -337,10 +350,13 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
       </div>
       <div id="styleMenu" class="menu noart" hidden></div>
       <div id="styleInfo" class="styleinfo noart" aria-live="polite"></div>
+      <div class="surp noart"><button type="button" class="chip" id="surprise"><span class="dice" aria-hidden="true">🎲</span>Surprise me</button><button type="button" class="chip" id="keepCombo" aria-label="Keep this style, colours and title look"><span aria-hidden="true">🤍</span>Keep this combo</button><small id="surpNote" aria-live="polite">Shuffles the style, colours and title look. Tap again for another.</small></div>
+      <div class="combos noart" id="combos" hidden aria-label="My saved combos"></div>
       <details class="pk noart">
         <summary><span>Colours</span><span class="selTxt" id="paletteSel"></span></summary>
         <div class="pkBody">
           <small>Optional. Pick up to 5, or leave empty to let the AI choose.</small>
+          <div class="fromPic"><button type="button" class="chip" id="picBtn"><span aria-hidden="true">🖼️</span>Colours from a picture</button><input type="file" id="picFile" accept="image/*" hidden aria-label="Choose a picture to take colours from"><small id="picNote" aria-live="polite"></small></div>
           <div class="presets">
             <small>Mood palettes <span id="sugNote"></span></small>
             <div class="chips" id="moodChips"></div>
@@ -1583,7 +1599,8 @@ function colourPicker(id, max){
     });
   });
   sync(true);
-  return {get:() => chosen, set:n => { chosen = n.slice(0,max); sync(); }, refresh:() => sync(true)};
+  return {get:() => chosen, set:n => { chosen = n.slice(0,max); sync(); }, refresh:() => sync(true),
+    addHex:hex => { if(!box.querySelector('.sw[data-n="'+hex+'"]')) add(hex, hex); }};
 }
 const PAL = colourPicker('palette', 5);
 colourPicker('textColor', 1);
@@ -1603,7 +1620,7 @@ const MOODS = [
   {n:'Pastel dream', c:['lilac','pink','sky blue','peach','cream'], k:/pastel|dream|cloud|sleep|bedtime|cuddl|comfort|hurt\/comfort|healing/},
   {n:'Black, white, one red', c:['black','white','red'], k:/enemies|rivals|tension|obsess|possessive|jealous|forbidden|power|sports|football|hockey/}
 ];
-const hexOf = n => (SWATCHES.find(x => x[0] === n) || [0,'#888'])[1];
+const hexOf = n => /^#[0-9a-f]{6}$/i.test(n) ? n : (SWATCHES.find(x => x[0] === n) || [0,'#888'])[1];
 const moodBox = $('#moodChips');
 MOODS.forEach((m,i) => {
   const b = document.createElement('button');
@@ -1632,6 +1649,89 @@ function suggestMoods(){
   $('#paletteSel').dataset.hint = hits.length ? 'Try: ' + MOODS[hits[0].i].n : '';
   PAL.refresh();
 }
+
+// Colours from a picture: find the five most distinct main colours in any image and use them as the palette
+async function picColours(file){
+  const url = URL.createObjectURL(file);
+  try{
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const W = 80, H = Math.max(1, Math.round(80 * img.naturalHeight / img.naturalWidth)) || 80;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const cx = cv.getContext('2d', {willReadFrequently:true}); cx.drawImage(img, 0, 0, W, H);
+    const d = cx.getImageData(0, 0, W, H).data, bins = new Map();
+    for(let i = 0; i < d.length; i += 4){
+      if(d[i+3] < 200) continue;
+      const k = (d[i] >> 4) << 8 | (d[i+1] >> 4) << 4 | (d[i+2] >> 4), b = bins.get(k) || {n:0, r:0, g:0, b:0};
+      b.n++; b.r += d[i]; b.g += d[i+1]; b.b += d[i+2]; bins.set(k, b);
+    }
+    const all = [...bins.values()].sort((a, b) => b.n - a.n).map(b => [b.r / b.n, b.g / b.n, b.b / b.n]);
+    const out = [];
+    for(const t of [70, 50, 30]){                 // loosen the "must look different" rule if the picture is plain
+      for(const c of all){
+        if(out.length >= 5) break;
+        if(out.every(o => Math.hypot(o[0]-c[0], o[1]-c[1], o[2]-c[2]) > t)) out.push(c);
+      }
+      if(out.length >= 3) break;
+    }
+    return out.map(c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''));
+  } finally { URL.revokeObjectURL(url); }
+}
+$('#picBtn').addEventListener('click', () => $('#picFile').click());
+$('#picFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  const note = $('#picNote'); note.textContent = 'Looking…';
+  try{
+    const hex = await picColours(f);
+    if(!hex.length) throw 0;
+    hex.forEach(h => PAL.addHex(h));
+    PAL.set(hex); markMoods();
+    note.textContent = 'Used ' + hex.length + ' colours from ' + f.name + '.';
+  }catch(err){ note.textContent = "Couldn't read colours from that picture."; }
+});
+
+// Surprise me: roll a new style, mood palette and title look in one tap (never the one you already have)
+const rollFrom = (list, cur) => { const pool = list.filter(x => x !== cur); return pool[Math.floor(Math.random() * pool.length)]; };
+$('#surprise').addEventListener('click', () => {
+  const st = rollFrom(Object.keys(STYLES).filter(k => !STYLES[k].auto), $('#style').value);
+  const lk = rollFrom(Object.keys(TITLE_LOOKS).filter(k => !TITLE_LOOKS[k].auto), $('#titleLook').value);
+  const cur = PAL.get(), md = rollFrom(MOODS, MOODS.find(m => sameSet(m.c, cur)));
+  pickStyle(st, true);
+  pickLook(lk);
+  PAL.set(md.c); markMoods(); // this one rebuilds the prompt
+  const d = $('.dice'); d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll');
+  $('#surpNote').textContent = STYLES[st].label + ' \u00b7 ' + md.n + ' \u00b7 ' + TITLE_LOOKS[lk].label;
+});
+
+// Keep this combo: save style + colours + title look as a one-tap chip (stored in this browser only)
+const COMBO_KEY = 'coverPrompt.combos.v1';
+let COMBOS = []; try{ COMBOS = JSON.parse(localStorage.getItem(COMBO_KEY)) || []; }catch(e){}
+COMBOS = COMBOS.filter(c => c && STYLES[c.s] && TITLE_LOOKS[c.l] && Array.isArray(c.p));
+const saveCombos = () => { try{ localStorage.setItem(COMBO_KEY, JSON.stringify(COMBOS)); return true; }catch(e){ return false; } };
+const comboSame = (c, s, l, p) => c.s === s && c.l === l && sameSet(c.p, p);
+function renderCombos(){
+  const box = $('#combos'); box.hidden = !COMBOS.length;
+  box.innerHTML = COMBOS.map((c, i) => {
+    const dots = '<span class="dots">' + c.p.slice(0,5).map(n => '<i style="background:' + hexOf(n) + '"></i>').join('') + '</span>';
+    return '<button type="button" class="chip" data-i="' + i + '" title="Use this combo">' + dots + esc(STYLES[c.s].label) + ' \u00b7 ' + esc(TITLE_LOOKS[c.l].label) +
+      '<i role="button" data-x="1" title="Remove" aria-label="Remove this combo">\u00d7</i></button>';
+  }).join('');
+}
+$('#keepCombo').addEventListener('click', () => {
+  const s = $('#style').value, l = $('#titleLook').value, p = PAL.get().slice();
+  if(COMBOS.some(c => comboSame(c, s, l, p))){ $('#surpNote').textContent = 'Already in your saved combos.'; return; }
+  COMBOS.unshift({s, l, p}); COMBOS = COMBOS.slice(0, 8);
+  if(!saveCombos()){ COMBOS.shift(); $('#surpNote').textContent = "Couldn't save: this browser's storage is full or blocked."; return; }
+  renderCombos(); $('#surpNote').textContent = 'Saved. Find it below any time.';
+});
+$('#combos').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if(!b) return;
+  const i = +b.dataset.i;
+  if(e.target.closest('[data-x]')){ COMBOS.splice(i, 1); saveCombos(); renderCombos(); return; }
+  const c = COMBOS[i]; if(!c) return;
+  pickStyle(c.s, true); pickLook(c.l); PAL.set(c.p); markMoods();
+  $('#surpNote').textContent = 'Using your saved combo.';
+});
+renderCombos();
 
 // clear everything about the current fic, keep your style settings
 $('#newFic').addEventListener('click', () => {
