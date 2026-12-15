@@ -101,8 +101,16 @@ button:active{transform:translateY(1px)}
 #styleThumb svg{display:block;width:28px;height:45px;border-radius:3px}
 .pick:hover,.card:hover{transform:none;filter:none}
 .menu{border:1px solid var(--line);border-radius:16px;background:var(--field);padding:1rem}
-.menu h3{font:700 .95rem Unbounded,system-ui,sans-serif;margin:.2rem 0 .8rem;letter-spacing:-.01em}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:.7rem;margin-bottom:1.2rem}
+.sec{border-bottom:1px solid var(--line);margin-bottom:.4rem}
+.sec:last-of-type{border-bottom:0}
+.sec summary{display:flex;align-items:center;gap:.6rem;cursor:pointer;list-style:none;padding:.55rem .1rem;border-radius:8px;
+  font:700 .95rem Unbounded,system-ui,sans-serif;letter-spacing:-.01em}
+.sec summary::-webkit-details-marker{display:none}
+.sec summary::before{content:"";width:.5rem;height:.5rem;flex:none;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+.sec[open] summary::before{transform:rotate(45deg)}
+.sec summary small{margin-left:auto;font:500 .75rem Figtree,system-ui,sans-serif;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:.7rem;margin:.4rem 0 1rem}
+@media (prefers-reduced-motion:reduce){.sec summary::before{transition:none}}
 .card{display:grid;gap:.4rem;justify-items:center;align-content:start;text-align:center;color:var(--ink);background:none;
   padding:.35rem;border-radius:12px;box-shadow:none;border:2px solid transparent;font-size:.78rem;font-weight:500;line-height:1.2}
 .card svg{display:block;width:100%;height:auto;aspect-ratio:5/8;border-radius:4px;box-shadow:0 8px 16px -10px var(--shadow)}
@@ -344,7 +352,79 @@ const STYLES = {
     desc:'cinematic painterly landscape with a large sky, soft haze and weather',
     comp:'a wide, quiet landscape or seascape dominated by sky and weather, with one tiny structure or object for scale and no people in view',
     pal:'a muted, atmospheric palette of four or five colours',
-    short:'painterly moody landscape, large sky, soft haze, one tiny structure for scale, no people'}
+    short:'painterly moody landscape, large sky, soft haze, one tiny structure for scale, no people'},
+
+  // aesthetic and moody
+  duotone:{aes:true,label:'Duotone cut-out, type in the gap',
+    desc:'high-contrast two-colour graphic poster, solid black shapes with one bright flat colour between them, crisp rough halftone-dot edges',
+    comp:'two large mirrored solid black shapes facing each other (two leaves, two vases, two hands or two waves; two profile silhouettes only if people are allowed), leaving a winding band of one bright flat colour between them that runs the full height of the cover, with the title set inside that band',
+    pal:'black, one bright flat colour and white',
+    tp:'huge, bold, rough hand-cut sans-serif capitals, stacked over several lines, set inside the bright band and tilted to follow its curve, alternating between white and black',
+    ap:'small bold sans-serif capitals at the bottom, in white',
+    short:'duotone poster, two big black mirrored shapes with a winding bright colour band between them, halftone edges, title set inside the band'},
+  sunlit:{aes:true,label:'Sunlit candid photo, swash serif',
+    desc:'warm candid summer photograph, natural sunlit colour, dappled leaf shadows, a relaxed phone-snapshot feel',
+    comp:'one simple everyday moment in a garden or on a table in warm dappled light, for example a bowl of fruit on a sunlit table, with the subject in the lower half and the upper third kept calm for the title',
+    pal:'natural warm sunlit colours, soft greens and one rich accent colour',
+    tp:'very large across the upper third over two lines in an elegant high-contrast display serif in white, with a swashy italic first letter on each line',
+    ap:'small bold sans-serif capitals, centred near the bottom',
+    short:'warm candid sunlit photograph, dappled leaf shadows, simple everyday still life in the lower half, calm upper third for the title'},
+  halftone:{aes:true,label:'Halftone photocopy',
+    desc:'bold halftone-dot print with photocopy contrast, two inks only',
+    comp:'one large simple object or scene rendered in coarse halftone dots in a single ink colour on a contrasting solid colour background, strong contrast, filling most of the cover',
+    pal:'one ink colour on a contrasting paper colour',
+    short:'coarse halftone dots in one ink colour on a contrasting solid background, strong contrast, one large simple subject'},
+  gradient:{aes:true,label:'Soft gradient aura',
+    desc:'smooth blurred gradient colour fields in a dreamy aura style, soft and airy',
+    comp:'two or three large soft-edged colour fields blending into each other like a sunset, with one small crisp simple object or shape near the centre for contrast',
+    pal:'three or four soft colours that blend smoothly into each other',
+    tp:'small and centred in a thin, widely spaced modern sans-serif',
+    ap:'tiny, in the same typeface',
+    short:'smooth blurred gradient colour fields blending like a sunset, one small crisp object near the centre'},
+  dreamsky:{aes:true,label:'Dreamy pastel sky',
+    desc:'soft dreamy pastel sky with gentle clouds, painterly and airy',
+    comp:'a vast pastel sky with a few soft clouds and one small object floating alone in the middle, with lots of empty space',
+    pal:'soft pastel sky colours with one warmer accent',
+    short:'vast soft pastel sky, a few gentle clouds, one small object floating alone, lots of empty space'},
+  nightwindow:{aes:true,label:'Night window',
+    desc:'quiet cinematic night scene with deep blue shadows and one warm light',
+    comp:'a dark house, building or room seen from outside at night, with a single warm lit window as the only light and the focal point, calm and still, with lots of dark space',
+    pal:'deep midnight blues with one warm yellow-orange light',
+    short:'quiet night scene, deep blue shadows, one warm lit window as the only light, lots of dark space'},
+  cinematic:{aes:true,label:'Cinematic film still',
+    desc:'cinematic film still, shallow depth of field, anamorphic feel, graded colour',
+    comp:'one object or empty place framed like a still from a film, with a strong foreground element slightly out of focus, a clear time of day and a quiet mood, subject placed off-centre',
+    pal:'teal and warm orange grading, or another two-tone film palette that suits the mood',
+    short:'cinematic film still, shallow depth of field, out-of-focus foreground, one off-centre subject, graded two-tone colour'},
+  macro:{aes:true,label:'Macro close-up',
+    desc:'extreme macro photograph with razor-thin depth of field and rich saturated colour',
+    comp:'an extreme close-up of one simple natural object such as a petal, a fruit, a droplet or a leaf, filling most of the frame, with one small area in sharp focus and the rest softly blurred, and a calm area kept clear for the title',
+    pal:'rich saturated colours of the object against a softly blurred complementary background',
+    short:'extreme macro close-up of one natural object, razor-thin depth of field, rich saturated colour, calm area for the title'},
+  flatlay:{aes:true,label:'Overhead flat lay',
+    desc:'overhead flat-lay photograph on a plain coloured surface, soft even daylight',
+    comp:'a few related everyday objects arranged neatly in the lower two thirds, seen from directly above on a plain solid-colour surface, with generous empty space around them',
+    pal:'one plain surface colour with two or three object colours that go together',
+    short:'overhead flat lay, a few related everyday objects arranged neatly on a plain solid-colour surface, soft even daylight'},
+  pulp:{aes:true,label:'Pulp paperback',
+    desc:'1960s and 70s pulp paperback illustration, bold stylised shapes, limited screen-print palette',
+    comp:'one bold stylised object or place drawn in a few flat colours at a dramatic angle, with strong contrast and plenty of room for large lettering',
+    pal:'three or four punchy vintage print colours plus cream',
+    tp:'large, bold and slightly condensed in a retro display typeface, with one key word in a second colour',
+    ap:'small capitals at the bottom in the same typeface',
+    short:'vintage pulp paperback illustration, bold stylised object at a dramatic angle, few flat print colours, room for big lettering'},
+  cyanotype:{aes:true,label:'Cyanotype',
+    desc:'cyanotype print, a white botanical silhouette on deep Prussian blue',
+    comp:'one plant, feather, key or shell as a fine-detail white silhouette, centred on a deep blue field with softly uneven exposure edges and lots of empty space',
+    pal:'deep Prussian blue and white only',
+    short:'cyanotype print, one fine-detail white silhouette of a plant or feather on deep Prussian blue, lots of empty space'},
+  wavetype:{aes:true,label:'Warped type poster',
+    desc:'bold typographic poster where the lettering is warped and rippled like liquid',
+    comp:'the title itself fills the whole cover, stretched, wavy and stacked in a heavy sans-serif, in two high-contrast colours on a solid background, with no other imagery',
+    pal:'two high-contrast colours only',
+    tp:'huge, warped and rippled, stacked over several lines and filling the whole cover, in a heavy sans-serif',
+    ap:'small and straight at the bottom in the same typeface',
+    short:'the title lettering is the whole cover, warped and rippled like liquid, heavy sans-serif, two high-contrast colours'}
 };
 const T = (x,y,c,t='Low Tide',sz=12,a='') => `<text x="${x}" y="${y}" fill="${c}" font-family="Figtree,system-ui,sans-serif" font-weight="600" font-size="${sz}" ${a}>${t}</text>`;
 const R = (c) => `<rect width="104" height="166" fill="${c}"/>`;
@@ -375,13 +455,27 @@ const PV = {
   collage: R('#d9b99b')+T(8,22,'#2a2a2a')+'<circle cx="52" cy="74" r="30" fill="#f1e8d8"/><path d="M52 150 C28 124 30 94 52 70 C74 94 76 124 52 150Z" fill="#2f5d4a" fill-opacity=".92" transform="rotate(18 52 110)"/><path d="M52 150 C34 128 36 108 52 92" fill="none" stroke="#d9b99b" stroke-width="1.2"/><ellipse cx="40" cy="132" rx="16" ry="7" fill="#fff"/><ellipse cx="60" cy="136" rx="18" ry="8" fill="#fff"/><ellipse cx="50" cy="141" rx="22" ry="6" fill="#e8e1d6"/>',
   chiaroscuro: '<defs><radialGradient id="gch" cx="38%" cy="30%" r="70%"><stop offset="0" stop-color="#f6cf7a"/><stop offset="1" stop-color="#5e3510"/></radialGradient></defs><rect width="104" height="166" fill="#14100c"/>'+T(8,22,'#d8b27a')+'<rect y="132" width="104" height="34" fill="#2a1f16"/><ellipse cx="62" cy="136" rx="24" ry="6" fill="#000" fill-opacity=".5"/><ellipse cx="50" cy="106" rx="20" ry="27" fill="url(#gch)"/><rect x="48" y="74" width="3" height="8" fill="#6b4a22"/>',
   sumi: R('#efe9dc')+T(8,22,'#1a1a1a')+'<path d="M22 152 C40 112 58 90 80 44" fill="none" stroke="#777" stroke-opacity=".4" stroke-width="9" stroke-linecap="round"/><path d="M22 152 C40 112 58 90 80 44" fill="none" stroke="#1a1a1a" stroke-width="3.5" stroke-linecap="round"/><path d="M46 108 C58 106 66 98 72 90 M58 86 C46 82 40 74 38 66" fill="none" stroke="#1a1a1a" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="74" cy="92" rx="9" ry="3" transform="rotate(-35 74 92)" fill="#222" fill-opacity=".85"/><ellipse cx="38" cy="64" rx="8" ry="3" transform="rotate(60 38 64)" fill="#222" fill-opacity=".85"/><circle cx="80" cy="36" r="9" fill="#c8321f"/><rect x="82" y="140" width="10" height="10" fill="#c8321f"/>',
-  landscape: '<defs><linearGradient id="gla" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f3b5c"/><stop offset="1" stop-color="#e3b48a"/></linearGradient></defs><rect width="104" height="166" fill="url(#gla)"/>'+T(8,22,'#f1e4d0')+'<circle cx="70" cy="62" r="9" fill="#f6ead0" fill-opacity=".9"/><path d="M0 118 Q26 104 52 114 T104 108 V166 H0Z" fill="#3a4466"/><path d="M0 134 Q34 122 70 132 T104 130 V166 H0Z" fill="#1c2238"/><rect x="40" y="108" width="5" height="11" fill="#1c2238"/><polygon points="39,108 42.5,102 46,108" fill="#1c2238"/>'
+  landscape: '<defs><linearGradient id="gla" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f3b5c"/><stop offset="1" stop-color="#e3b48a"/></linearGradient></defs><rect width="104" height="166" fill="url(#gla)"/>'+T(8,22,'#f1e4d0')+'<circle cx="70" cy="62" r="9" fill="#f6ead0" fill-opacity=".9"/><path d="M0 118 Q26 104 52 114 T104 108 V166 H0Z" fill="#3a4466"/><path d="M0 134 Q34 122 70 132 T104 130 V166 H0Z" fill="#1c2238"/><rect x="40" y="108" width="5" height="11" fill="#1c2238"/><polygon points="39,108 42.5,102 46,108" fill="#1c2238"/>',
+
+  duotone: R('#111')+'<path d="M8 0 L52 0 C74 38 40 62 62 92 C80 116 58 142 70 166 L38 166 C26 142 50 116 34 92 C14 62 44 38 8 0Z" fill="#4577c4"/>'+T(20,30,'#fff','LOW',15,'transform="rotate(32 20 30)"')+T(34,96,'#111','TIDE',15,'transform="rotate(-20 34 96)"')+T(36,138,'#fff','FIC',14,'transform="rotate(-18 36 138)"'),
+  sunlit: R('#6f8a3a')+'<rect y="96" width="104" height="70" fill="#e9a9a0"/><circle cx="14" cy="40" r="22" fill="#9bb04a" fill-opacity=".6"/><circle cx="90" cy="30" r="26" fill="#4f6a2a" fill-opacity=".6"/><ellipse cx="60" cy="118" rx="38" ry="9" fill="#f6ece2"/><g fill="#6b1030"><circle cx="40" cy="108" r="8"/><circle cx="54" cy="104" r="8"/><circle cx="68" cy="107" r="8"/><circle cx="80" cy="111" r="7"/><circle cx="48" cy="114" r="7"/><circle cx="62" cy="113" r="7"/></g>'+T(8,32,'#fff','Low',27,'font-style="italic"')+T(8,58,'#fff','Tide',27)+T(52,152,'#fff','AUTHOR',7,'text-anchor="middle"'),
+  halftone: '<defs><pattern id="hpt" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2" fill="#d9362b"/></pattern></defs>'+R('#f3e9d2')+T(8,22,'#111')+'<circle cx="52" cy="98" r="38" fill="url(#hpt)"/><circle cx="52" cy="98" r="20" fill="#d9362b"/>',
+  gradient: '<defs><linearGradient id="ggr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb199"/><stop offset=".5" stop-color="#ff7eb3"/><stop offset="1" stop-color="#6a5cff"/></linearGradient></defs><rect width="104" height="166" fill="url(#ggr)"/>'+T(52,22,'#fff','L O W  T I D E',7,'text-anchor="middle"')+'<circle cx="52" cy="88" r="9" fill="#fff4e0"/>',
+  dreamsky: '<defs><linearGradient id="gds" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9d3f5"/><stop offset="1" stop-color="#fde0ea"/></linearGradient></defs><rect width="104" height="166" fill="url(#gds)"/>'+T(8,22,'#3a4f7a')+'<g fill="#fff" fill-opacity=".9"><ellipse cx="26" cy="110" rx="22" ry="8"/><ellipse cx="44" cy="106" rx="18" ry="9"/><ellipse cx="80" cy="140" rx="24" ry="8"/><ellipse cx="94" cy="60" rx="16" ry="6"/></g><polygon points="44,84 66,76 52,92" fill="#f28ca4"/>',
+  nightwindow: R('#101a3a')+T(8,22,'#cfd8ff')+'<rect x="20" y="86" width="64" height="80" fill="#0a1128"/><polygon points="14,86 52,60 90,86" fill="#0a1128"/><rect x="42" y="102" width="20" height="24" fill="#ffcf6b"/><line x1="52" y1="102" x2="52" y2="126" stroke="#0a1128" stroke-width="1.5"/><line x1="42" y1="114" x2="62" y2="114" stroke="#0a1128" stroke-width="1.5"/>',
+  cinematic: R('#1d5560')+'<rect y="100" width="104" height="66" fill="#e08a4a"/>'+T(8,22,'#ffe9cf')+'<circle cx="76" cy="84" r="9" fill="#ffd9a0"/><rect x="62" y="96" width="30" height="4" fill="#0e2a31"/><ellipse cx="14" cy="150" rx="26" ry="22" fill="#0a1c20" fill-opacity=".85"/>',
+  macro: '<defs><filter id="mbl"><feGaussianBlur stdDeviation="5"/></filter></defs>'+R('#6a1230')+'<circle cx="20" cy="40" r="30" fill="#c23a62" filter="url(#mbl)"/><circle cx="52" cy="110" r="42" fill="#e8506a"/><circle cx="52" cy="110" r="42" fill="none" stroke="#ffd1dc" stroke-width="2" stroke-opacity=".6"/><circle cx="40" cy="96" r="8" fill="#fff" fill-opacity=".35"/>'+T(8,22,'#ffe4ec'),
+  flatlay: R('#9fc5e8')+T(8,22,'#12365a')+'<circle cx="36" cy="102" r="18" fill="#fff4ea"/><circle cx="36" cy="102" r="10" fill="#9fc5e8"/><rect x="60" y="92" width="24" height="40" rx="3" fill="#e8734a"/><ellipse cx="44" cy="138" rx="22" ry="8" fill="#12365a"/>',
+  pulp: R('#f3e3b8')+'<polygon points="0,166 104,70 104,166" fill="#d9482b"/><polygon points="0,166 70,166 104,120 104,166" fill="#1f3b5a" fill-opacity=".9"/>'+T(6,30,'#1f3b5a','LOW',28)+T(6,54,'#d9482b','TIDE',28)+'<circle cx="30" cy="112" r="14" fill="#f0b429"/>',
+  cyanotype: R('#0f3a78')+T(8,22,'#e8f1ff')+'<g stroke="#e8f1ff" stroke-width="1.2" fill="none" stroke-linecap="round"><path d="M52 150 C50 120 54 96 52 58"/><path d="M52 124 C38 120 30 110 28 98 C42 100 50 108 52 124Z" fill="#e8f1ff" fill-opacity=".85"/><path d="M52 104 C66 100 74 90 76 78 C62 80 54 88 52 104Z" fill="#e8f1ff" fill-opacity=".85"/><path d="M52 80 C42 76 36 68 36 58 C46 60 52 68 52 80Z" fill="#e8f1ff" fill-opacity=".85"/></g>',
+  wavetype: R('#e8e03a')+'<g transform="skewX(-8)"><text x="12" y="58" fill="#2a2aff" font-family="Figtree,system-ui,sans-serif" font-weight="700" font-size="46" textLength="86" lengthAdjust="spacingAndGlyphs">LOW</text><text x="12" y="108" fill="#ff4a2a" font-family="Figtree,system-ui,sans-serif" font-weight="700" font-size="46" textLength="86" lengthAdjust="spacingAndGlyphs">TIDE</text><text x="12" y="158" fill="#2a2aff" font-family="Figtree,system-ui,sans-serif" font-weight="700" font-size="46" textLength="86" lengthAdjust="spacingAndGlyphs">FIC</text></g>'
 };
 const prev = k => `<svg viewBox="0 0 104 166" aria-hidden="true" focusable="false">${PV[k]}</svg>`;
 const E = Object.entries(STYLES);
-const grp = (label, list) => `<h3>${label}</h3><div class="cards">${list.map(([k,o]) => `<button type="button" class="card" data-k="${k}" aria-pressed="false">${prev(k)}<span>${o.label}</span></button>`).join('')}</div>`;
-$('#styleMenu').innerHTML = grp('Not sure?', E.filter(([,o]) => o.auto)) + grp('Modern and minimal', E.filter(([,o]) => !o.art && !o.auto)) + grp('Artistic and painterly', E.filter(([,o]) => o.art)) + '<p class="hint">Previews are rough sketches of each look. The AI will make something more polished.</p>';
-function toggleMenu(open){ const m=$('#styleMenu'); m.hidden = !open; $('#styleBtn').setAttribute('aria-expanded', String(open)); }
+const grp = (label, list, open) => `<details class="sec"${open ? ' open' : ''}><summary>${label}<small>${list.length}</small></summary><div class="cards">${list.map(([k,o]) => `<button type="button" class="card" data-k="${k}" aria-pressed="false">${prev(k)}<span>${o.label}</span></button>`).join('')}</div></details>`;
+$('#styleMenu').innerHTML = grp('Not sure?', E.filter(([,o]) => o.auto), true) + grp('Modern and minimal', E.filter(([,o]) => !o.art && !o.auto && !o.aes)) + grp('Aesthetic and moody', E.filter(([,o]) => o.aes)) + grp('Artistic and painterly', E.filter(([,o]) => o.art)) + '<p class="hint">Previews are rough sketches of each look. The AI will make something more polished.</p>';
+function toggleMenu(open){ const m=$('#styleMenu'); m.hidden = !open;
+  if(open){ const sel = m.querySelector('.card[aria-pressed=true]'); if(sel) sel.closest('details').open = true; } $('#styleBtn').setAttribute('aria-expanded', String(open)); }
 function pickStyle(k, quiet){
   $('#style').value = k;
   $('#styleThumb').innerHTML = prev(k);
@@ -591,8 +685,8 @@ function build(){
       tags.length ? `Mood and genre cues from the author's tags: ${tags.join(', ')}` : false,
       (useSum && summary) ? `Premise, for tone only (do not illustrate it): ${summary}` : false,
       '',
-      st.auto ? 'The look I want: you choose the visual style that best suits the title and mood. It can be modern and graphic or painterly, but pick one approach and commit to it. Keep it calm and uncluttered, with one clear focal point.' : st.art ? 'The look I want: a considered, artistic piece with real visual interest, but calm and uncluttered, with one clear focal point.' : 'The look I want: modern, simple and graphic, like a minimalist poster. Simplicity matters more than detail.',
-      useRef ? `I've attached a reference cover for inspiration only. Create a brand new image: match its ${st.art || st.auto ? 'restraint, colour sensibility' : 'simplicity, flat colour'} and layout${look==='auto' ? ' and typography' : ''}, but not its subject.` : false,
+      st.auto ? 'The look I want: you choose the visual style that best suits the title and mood. It can be modern and graphic or painterly, but pick one approach and commit to it. Keep it calm and uncluttered, with one clear focal point.' : st.art || st.aes ? 'The look I want: a considered, artistic piece with real visual interest, but calm and uncluttered, with one clear focal point.' : 'The look I want: modern, simple and graphic, like a minimalist poster. Simplicity matters more than detail.',
+      useRef ? `I've attached a reference cover for inspiration only. Create a brand new image: match its ${st.art || st.aes || st.auto ? 'restraint, colour sensibility' : 'simplicity, flat colour'} and layout${look==='auto' ? ' and typography' : ''}, but not its subject.` : false,
       `- Style: ${st.desc}.`,
       `- Composition: ${st.comp}.`,
       objLine,
@@ -609,7 +703,7 @@ function build(){
     ].filter(x=>x!==false).join('\n');
   } else {
     out = [
-      (st.auto ? 'Book cover' : st.art ? 'Artistic book cover' : 'Minimalist book cover') + ', portrait 5:8 (1600x2560)',
+      (st.auto ? 'Book cover' : st.art || st.aes ? 'Artistic book cover' : 'Minimalist book cover') + ', portrait 5:8 (1600x2560)',
       st.desc,
       st.short,
       obj ? `main subject: ${obj}` : `subject drawn from the mood and the title "${title}", not the plot`,
