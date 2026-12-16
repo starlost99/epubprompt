@@ -119,7 +119,9 @@ button:active{transform:translateY(1px)}
   background:var(--field);border:1px solid var(--line);border-radius:12px;padding:.4rem .8rem .4rem .45rem;box-shadow:none}
 .pick::after{content:"";margin-left:auto;width:.5rem;height:.5rem;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px)}
 .pick[aria-expanded=true]::after{transform:rotate(225deg)}
-#styleThumb svg{display:block;width:28px;height:45px;border-radius:3px}
+#styleThumb svg,#styleThumb img{display:block;width:28px;height:45px;border-radius:3px;object-fit:cover}
+.pvmode{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:0 0 .6rem}
+.pvmode small{color:var(--muted);font-size:.78rem}
 .pick:hover,.card:hover{transform:none;filter:none}
 .menu{border:1px solid var(--line);border-radius:16px;background:var(--field);padding:1rem}
 .sec{border-bottom:1px solid var(--line);margin-bottom:.4rem}
@@ -991,11 +993,21 @@ const saveNotes = () => {
 if(migrated) saveNotes();
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let SUG = [];
+const PV_KEY = 'coverPromptPreviewMode';
+let PVMODE = 'claude'; try{ if(localStorage.getItem(PV_KEY) === 'mine') PVMODE = 'mine'; }catch(e){}
+// the preview for a style: Claude's sketch, or your own first cover when showing yours (sketch if you have none yet)
+const thumb = k => { const L = (NOTES[k] && NOTES[k].imgs) || []; return PVMODE === 'mine' && L.length ? `<img src="${L[0]}" alt="">` : prev(k); };
+function pvLabel(){
+  const b = $('#pvToggle'); if(!b) return;
+  b.textContent = PVMODE === 'mine' ? '⇄ Previews: my covers' : '⇄ Previews: Claude’s sketches';
+  b.setAttribute('aria-pressed', String(PVMODE === 'mine'));
+}
 function cardInner(k){
   const n = NOTES[k] || {}, c = (n.imgs || []).length;
-  return prev(k) + (n.r > 0 ? '<i class="bd" title="Liked">❤️</i>' : '') + (c ? `<i class="bd cam" data-flip="1" role="button" title="See my covers" aria-label="See my ${c} cover${c > 1 ? 's' : ''} for this style">📷${c > 1 ? ' ' + c : ''}</i>` : '') + (SUG.includes(k) ? '<i class="bd st">★</i>' : '') + `<span>${STYLES[k].label}</span>`;
+  return thumb(k) + (n.r > 0 ? '<i class="bd" title="Liked">❤️</i>' : '') + (c ? `<i class="bd cam" data-flip="1" role="button" title="See my covers" aria-label="See my ${c} cover${c > 1 ? 's' : ''} for this style">📷${c > 1 ? ' ' + c : ''}</i>` : '') + (SUG.includes(k) ? '<i class="bd st">★</i>' : '') + `<span>${STYLES[k].label}</span>`;
 }
 function refreshCards(){
+  const cur = $('#style').value; if(cur && STYLES[cur]) $('#styleThumb').innerHTML = thumb(cur);
   document.querySelectorAll('.card').forEach(c => { c.innerHTML = cardInner(c.dataset.k); c.classList.toggle('sug', SUG.includes(c.dataset.k)); });
 }
 function fillSection(id, keys){
@@ -1225,7 +1237,7 @@ function toggleMenu(open){ const m=$('#styleMenu'); m.hidden = !open;
   $('#styleBtn').setAttribute('aria-expanded', String(open)); }
 function pickStyle(k, quiet){
   $('#style').value = k;
-  $('#styleThumb').innerHTML = prev(k);
+  $('#styleThumb').innerHTML = thumb(k);
   $('#styleName').textContent = STYLES[k].label;
   document.querySelectorAll('.card').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.k === k)));
   renderInfo();
@@ -1991,6 +2003,9 @@ const GEN_GROUPS = [...new Set(GENRES.map(g => g[2]))];
 $('#genre').innerHTML = '<option value="">Not sure / skip</option>' +
   GEN_GROUPS.map(gr => '<optgroup label="' + gr + '">' + GENRES.filter(g => g[2] === gr).map(g => '<option value="' + g[0] + '">' + g[1] + '</option>').join('') + '</optgroup>').join('');
 $('#styleMenu').insertAdjacentHTML('afterbegin', grp('Fits this genre', [], true, 'genSec'));
+$('#styleMenu').insertAdjacentHTML('afterbegin', '<div class="pvmode"><button type="button" class="chip" id="pvToggle" aria-pressed="false"></button><small>Styles without a cover of yours keep the sketch.</small></div>');
+pvLabel();
+$('#pvToggle').addEventListener('click', e => { e.stopPropagation(); PVMODE = PVMODE === 'mine' ? 'claude' : 'mine'; try{ localStorage.setItem(PV_KEY, PVMODE); }catch(err){} pvLabel(); refreshCards(); });
 function genreObj(){ const el = $('#genre'); return el ? (GENRES.find(g => g[0] === el.value) || null) : null; }
 function genreTone(){ try{ const g = genreObj(); return g ? g[6] : ''; }catch(e){ return ''; } }
 function genreMoodIdx(){ try{ const g = genreObj(); return g ? g[5].map(n => MOODS.findIndex(m => m.n === n)).filter(i => i >= 0) : []; }catch(e){ return []; } }
