@@ -146,6 +146,11 @@ button:active{transform:translateY(1px)}
 .styleinfo .mine button{padding:.4rem .8rem;font-size:.85rem}
 .styleinfo .mine button[aria-pressed=true]{outline:2px solid var(--btn2)}
 .styleinfo .mynote{flex:1 1 12rem;min-width:0}
+.styleinfo .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.styleinfo .mymsg{flex:1 1 100%;margin:0;font-size:.88rem;color:var(--muted)}
+.styleinfo .mymsg:empty{display:none}
+.styleinfo .mymsg.err{color:#b3123f}
+@media (prefers-color-scheme:dark){.styleinfo .mymsg.err{color:#ff9aa8}}
 .styleinfo .sample{display:flex;gap:.8rem;align-items:center}
 .styleinfo .sample .flip{flex:none;width:76px;padding:0;background:none;color:var(--ink);box-shadow:none;border-radius:4px;display:grid;gap:.25rem;justify-items:center;font-size:.72rem;font-weight:600}
 .styleinfo .sample .flip img,.styleinfo .sample .flip svg{display:block;width:100%;aspect-ratio:5/8;object-fit:cover;border-radius:4px;box-shadow:0 8px 16px -10px var(--shadow)}
@@ -956,6 +961,13 @@ Object.assign(INFO, {
   spacepaperback:["Space exploration, long voyages, crewmates.", "Big, dreamy and nostalgic."],
   holofoil:["Androids, pop idols, virtual worlds, futuristic romance.", "Shiny, sleek and very current."]
 });
+// covers live in IndexedDB (localStorage is only ~5 MB and filled up after a few styles); notes/hearts stay in localStorage
+const IDBX = (() => { let db = null;
+  const ready = new Promise(res => { try{ const r = indexedDB.open('coverPromptImgs', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => { db = r.result; res(db); }; r.onerror = r.onblocked = () => res(null); }catch(e){ res(null); } });
+  return { ready, ok: () => !!db,
+    get: key => new Promise(res => { try{ const q = db.transaction('s').objectStore('s').get(key); q.onsuccess = () => res(q.result || {}); q.onerror = () => res({}); }catch(e){ res({}); } }),
+    put: (key, val, done) => { try{ const tx = db.transaction('s', 'readwrite'); tx.objectStore('s').put(val, key); tx.oncomplete = () => done(true); tx.onerror = tx.onabort = () => done(false); }catch(e){ done(false); } } };
+})();
 const NOTES_KEY = 'coverPromptStyleNotes';
 let NOTES = {};
 try{ NOTES = JSON.parse(localStorage.getItem(NOTES_KEY) || '{}') || {}; }catch(e){ NOTES = {}; }
@@ -964,7 +976,18 @@ try{ NOTES = JSON.parse(localStorage.getItem(NOTES_KEY) || '{}') || {}; }catch(e
 let migrated = false;
 Object.keys(NOTES).forEach(k => { const n = NOTES[k]; if(n && n.r < 0) delete n.r; if(n && typeof n.img === 'string'){ if(n.img) n.imgs = (Array.isArray(n.imgs) ? n.imgs : []).concat(n.img); delete n.img; migrated = true; } if(!n || !Object.keys(n).length) delete NOTES[k]; });
 const MAXCOV = 20; // covers kept per style
-const saveNotes = () => { try{ localStorage.setItem(NOTES_KEY, JSON.stringify(NOTES)); return true; }catch(e){ return false; } };
+const saveNotes = () => {
+  if(IDBX.ok()){
+    const slim = {}, all = {};
+    Object.keys(NOTES).forEach(k => { const {imgs, ...rest} = NOTES[k]; if(Object.keys(rest).length) slim[k] = rest; if(imgs && imgs.length) all[k] = imgs; });
+    IDBX.put('n', all, good => {
+      if(!good){ mineMsg($('#style').value, "Couldn't save your covers: this browser's storage is blocked or full.", true); return; }
+      try{ localStorage.setItem(NOTES_KEY, JSON.stringify(slim)); }catch(e){}
+    });
+    return true;
+  }
+  try{ localStorage.setItem(NOTES_KEY, JSON.stringify(NOTES)); return true; }catch(e){ return false; }
+};
 if(migrated) saveNotes();
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let SUG = [];
@@ -988,29 +1011,42 @@ function renderInfo(){
     `<button type="button" class="heart" data-a="heart" aria-pressed="${n.r>0}">${n.r>0 ? '❤️ Liked' : '🤍 Like'}</button>` +
     `<input type="text" class="mynote" data-a="note" placeholder="Note: what I got, what to change" aria-label="My note for this style" maxlength="200">` +
     `<button type="button" data-a="img">${L.length ? 'Add more covers' : 'Add covers I made with it'}</button>` +
-    `<input type="file" accept="image/*" multiple data-a="file" hidden aria-label="Choose covers you made with this style">` +
+    `<input type="file" accept="image/*" multiple data-a="file" class="vh" tabindex="-1" aria-label="Choose covers you made with this style">` +
+    `<p class="mymsg" id="myMsg" role="status" aria-live="polite"></p>` +
     `</div>` + (L.length ? `<div class="sample"><button type="button" class="flip" data-a="gallery" aria-label="See my ${L.length} cover${L.length > 1 ? 's' : ''} for ${esc(st.label)}"><span class="stack"><img src="${L[0]}" alt=""><b class="cnt">${L.length}</b></span><span>My covers</span></button><div class="side"><span>Tap to see ${L.length > 1 ? 'all of them' : 'it'} bigger.</span></div></div>` : '');
   $('#styleInfo .mynote').value = n.n || '';
+  showMine();
 }
+// status line next to the Add covers button (the page-level #msg is far away, often off screen)
+let MINE = {k:'', t:'', e:false};
+function showMine(){
+  const el = $('#myMsg'); if(!el) return;
+  const on = MINE.k === $('#style').value && MINE.t;
+  el.textContent = on ? MINE.t : ''; el.classList.toggle('err', !!(on && MINE.e));
+}
+function mineMsg(k, t, e){ MINE = {k, t, e: !!e}; showMine(); }
 function setNote(k, patch){
   const old = NOTES[k], n = Object.assign({}, old || {}, patch);
   if(!n.r) delete n.r; if(!n.n) delete n.n; if(!n.imgs || !n.imgs.length) delete n.imgs;
   if(Object.keys(n).length) NOTES[k] = n; else delete NOTES[k];
+  let ok = true;
   if(!saveNotes()){
-    if('imgs' in patch){ if(old) NOTES[k] = old; else delete NOTES[k]; $('#msg').textContent = "Couldn't save those covers: this browser's storage is full or blocked, so nothing was changed. Try removing a few covers you don't need."; }
-    else $('#msg').textContent = "Couldn't save your notes in this browser (storage is blocked or full).";
+    ok = false;
+    if('imgs' in patch){ if(old) NOTES[k] = old; else delete NOTES[k]; }
+    else MINE = {k, t:"Couldn't save your notes in this browser (storage is blocked or full).", e:true};
   }
   fillSection('favSec', Object.keys(NOTES).filter(x => NOTES[x].r > 0 && STYLES[x]));
   refreshCards(); renderInfo();
+  return ok;
 }
-async function shrink(file){
+async function shrink(file, w = 400, q = .78){
   const url = URL.createObjectURL(file);
   try{
     const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('not an image')); im.src = url; });
-    const w = 400, h = Math.round(w * 8 / 5), c = document.createElement('canvas'); c.width = w; c.height = h;
+    const h = Math.round(w * 8 / 5), c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d'), sc = Math.max(w / img.width, h / img.height);
     g.drawImage(img, (w - img.width * sc) / 2, (h - img.height * sc) / 2, img.width * sc, img.height * sc);
-    return c.toDataURL('image/jpeg', .78);
+    return c.toDataURL('image/jpeg', q);
   } finally { URL.revokeObjectURL(url); }
 }
 $('#styleInfo').addEventListener('click', e => {
@@ -1025,14 +1061,26 @@ $('#styleInfo').addEventListener('change', async e => {
   if(el.dataset.a==='note') setNote(k, {n: el.value.trim()});
   else if(el.dataset.a==='file' && el.files.length){
     const files = [...el.files], cur = (NOTES[k] && NOTES[k].imgs) || [], room = Math.max(MAXCOV - cur.length, 0);
+    const use = files.slice(0, room);
+    mineMsg(k, 'Adding…');
     const add = []; let bad = 0;
-    for(const f of files.slice(0, room)){ try{ add.push(await shrink(f)); }catch(err){ bad++; } }
+    for(const f of use){ try{ add.push(await shrink(f)); }catch(err){ bad++; } }
     el.value = '';
-    if(add.length) setNote(k, {imgs: cur.concat(add)});
+    let ok = false, small = false;
+    if(add.length){
+      ok = setNote(k, {imgs: cur.concat(add)});
+      if(!ok){ // storage is tight: try again with smaller copies before giving up
+        const sm = [];
+        for(const f of use){ try{ sm.push(await shrink(f, 240, .6)); }catch(err){} }
+        if(sm.length){ ok = setNote(k, {imgs: cur.concat(sm)}); small = ok; }
+      }
+    }
     const notes = [];
-    if(bad) notes.push("Couldn't read " + bad + " of the images.");
-    if(files.length > room) notes.push('Up to ' + MAXCOV + ' covers per style, so ' + (files.length - room) + ' weren\'t added.');
-    $('#msg').textContent = notes.join(' ');
+    if(ok) notes.push('Added ' + add.length + ' cover' + (add.length > 1 ? 's' : '') + (small ? ' (saved smaller because this browser is nearly out of space)' : '') + '.');
+    else if(add.length) notes.push("Couldn't save: this browser's storage is full or blocked. Remove some covers you don't need (tap the camera badge on a style) and try again.");
+    if(bad) notes.push("Couldn't read " + bad + " of the images" + (bad === use.length ? ', so nothing was added. Try a JPG or PNG.' : '.'));
+    if(files.length > room) notes.push(room ? 'Up to ' + MAXCOV + ' covers per style, so ' + (files.length - room) + " weren't added." : 'This style already has ' + MAXCOV + ' covers, the most it keeps.');
+    mineMsg(k, notes.join(' '), !ok);
   }
 });
 
@@ -1248,8 +1296,31 @@ const TITLE_LOOKS = {
 const LOOK_KEY = 'coverPromptLookExamples';
 let LOOKIMG = {};
 try{ LOOKIMG = JSON.parse(localStorage.getItem(LOOK_KEY) || '{}') || {}; }catch(e){ LOOKIMG = {}; }
-const saveLook = () => { try{ localStorage.setItem(LOOK_KEY, JSON.stringify(LOOKIMG)); return true; }catch(e){ return false; } };
+const saveLook = () => {
+  if(IDBX.ok()){
+    IDBX.put('l', LOOKIMG, good => {
+      if(!good){ $('#msg').textContent = "Couldn't save those examples: this browser's storage is blocked or full."; return; }
+      try{ localStorage.removeItem(LOOK_KEY); }catch(e){}
+    });
+    return true;
+  }
+  try{ localStorage.setItem(LOOK_KEY, JSON.stringify(LOOKIMG)); return true; }catch(e){ return false; }
+};
 const lookImgs = k => LOOKIMG[k] || [];
+// once the database opens: bring covers in (and move any old ones out of localStorage)
+IDBX.ready.then(async db => {
+  if(!db) return;
+  try{
+    const nm = await IDBX.get('n'), lm = await IDBX.get('l');
+    const legacyN = Object.values(NOTES).some(n => n && n.imgs && n.imgs.length), legacyL = Object.keys(LOOKIMG).length > 0;
+    Object.keys(nm).forEach(k => { const n = NOTES[k] = NOTES[k] || {}, have = n.imgs || []; n.imgs = have.concat(nm[k].filter(x => !have.includes(x))); });
+    Object.keys(lm).forEach(k => { const have = LOOKIMG[k] || []; LOOKIMG[k] = have.concat(lm[k].filter(x => !have.includes(x))); });
+    if(legacyN) saveNotes();
+    if(legacyL) saveLook();
+    fillSection('favSec', Object.keys(NOTES).filter(x => NOTES[x].r > 0 && STYLES[x]));
+    refreshCards(); renderInfo(); renderLooks(); renderLookInfo();
+  }catch(e){}
+});
 function renderLooks(){
   const cur = $('#titleLook').value;
   $('#lookCards').innerHTML = Object.entries(TITLE_LOOKS).map(([k,o]) => {
