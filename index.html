@@ -205,6 +205,9 @@ fieldset.checks legend{font-weight:600;font-size:.92rem;padding:0;margin-bottom:
 .combos .chip{padding-left:.45rem;cursor:pointer}
 .combos .chip i{font-style:normal;opacity:.6;padding:0 .15rem;margin-left:.1rem}
 .combos .chip i:hover{opacity:1;color:var(--btn2)}
+.surp.gen{margin:0 0 .8rem}
+.surp select{width:auto;max-width:100%;padding:.45rem .8rem}
+.hc{display:flex;gap:.45rem;flex-wrap:wrap}
 .dice{display:inline-block;width:1.3em;text-align:center}
 .dice.roll{animation:roll .55s ease-out}
 @keyframes roll{0%{transform:rotate(0) scale(1)}50%{transform:rotate(200deg) scale(1.35)}100%{transform:rotate(360deg) scale(1)}}
@@ -340,6 +343,8 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
         </div>
       </details>
 
+      <div class="surp gen noart"><label for="genre"><b>Genre</b></label><select id="genre" aria-label="Genre of the fic"></select><small id="genNote" aria-live="polite"></small></div>
+      <div class="surp gen noart" id="genHint" hidden><small style="flex:0 0 auto">Looks like:</small><span class="hc"></span></div>
       <div class="row">
         <label class="f">Prompt for
           <select id="format">
@@ -1241,7 +1246,8 @@ function tintCover(){
 }
 function build(){
   const v = id => $('#'+id).value.trim();
-  tintCover();
+  tintCover(); genreHint();
+  const gTone = genreTone();
   const title=v('title'), author=v('author'), fandom=v('fandom');
   let dropped = 0, summary = v('summary');
   const tags = v('tags').split(',').map(x=>x.trim()).filter(Boolean).filter(t => !SENSITIVE.test(t) || (dropped++, false));
@@ -1335,6 +1341,7 @@ function build(){
       `- Style: ${st.desc}.`,
       `- Composition: ${st.comp}.`,
       objLine,
+      gTone ? `- Feel: ${gTone}. Show it through light, colour and composition, never through plot.` : false,
       `- Palette: ${pal}.`,
       `- ${text}`,
       `- Avoid: ${NO}${avoid ? ', ' + avoid : ''}.`,
@@ -1355,6 +1362,7 @@ function build(){
       collage ? '' : st.short,
       obj ? `main subject: ${obj}` : `subject drawn from the mood and the title "${title}", not the plot`,
       tags.length ? `mood: ${tags.slice(0,6).join(', ')}` : '',
+      gTone ? `feel: ${gTone}` : '',
       `palette: ${pal}`,
       faces ? 'no people, objects and places only' : '',
       showTitle ? `title text "${title}" ${tp}${withAuthor ? `, author text "${author}" ${ap}` : ''}, text colour ${tc || 'whichever reads best, palette colour or black, clearly contrasting with the background'}` : 'no text',
@@ -1659,6 +1667,8 @@ $('#paletteSw').addEventListener('change', markMoods);
 function suggestMoods(){
   const text = ['title','fandom','tags','summary'].map(id => $('#'+id).value).join(' ').toLowerCase();
   const hits = MOODS.map((m,i) => ({i, n:(text.match(new RegExp(m.k.source,'g')) || []).length})).filter(x => x.n).sort((a,b) => b.n - a.n).slice(0,3);
+  genreMoodIdx().slice().reverse().forEach(i => { const j = hits.findIndex(h => h.i === i); if(j > -1) hits.splice(j, 1); hits.unshift({i, n:99}); });
+  hits.length = Math.min(hits.length, 3);
   moodBox.querySelectorAll('.chip').forEach(b => { b.classList.remove('sug'); b.style.order = 0; });
   hits.forEach((h,r) => { const b = moodBox.querySelector('.chip[data-i="'+h.i+'"]'); b.classList.add('sug'); b.style.order = -10 + r; });
   $('#sugNote').textContent = hits.length ? '(starred ones match this fic)' : '';
@@ -1705,12 +1715,94 @@ $('#picFile').addEventListener('change', async e => {
   }catch(err){ note.textContent = "Couldn't read colours from that picture."; }
 });
 
+// ---- Genre: pick what kind of fic it is and get style ideas, colours and a tone line to match
+// [id, label, group, words that suggest it, styles that suit it, mood palettes that suit it, feeling for the prompt]
+const GENRES = [
+  ['fluff','Soft fluff','Feelings and tone',/fluff|sweet|wholesome|cute|soft|heartwarming|happy ending|cuddl/,['sunlit','gouache','flatlay','dreamsky','still','line'],['Soft romance','Pastel dream'],'soft, warm and gentle, like a hug, with quiet happiness and nothing sharp in it'],
+  ['hc','Hurt/comfort','Feelings and tone',/hurt\/comfort|comfort|healing|recovery|caretaking|sick fic|whump/,['nightwindow','dreamsky','planes','sumi','gradient','chiaroscuro'],['Pastel dream','Cosy winter'],'tender and healing, a warm light after a hard night, safety arriving slowly'],
+  ['angst','Angst','Feelings and tone',/angst|sad|tragedy|grief|heartbreak|loss|bittersweet|melanchol|regret|breakup/,['chiaroscuro','nightwindow','mourning','duotone','negative','cinematic'],['Noir and moody'],'heavy, aching and bruised, with one small thread of light left in it'],
+  ['pining','Pining and longing','Feelings and tone',/pining|longing|yearning|unrequited|crush|oblivious/,['sunlit','line','impressionist','planes','gradient','flatlay'],['Soft romance','Autumn'],'wistful and yearning, so close it almost touches, sweet and a little painful'],
+  ['nostalgia','Nostalgic and bittersweet','Feelings and tone',/nostalgi|memories|childhood|reminisc|homesick|coming of age|growing up/,['impressionist','sunlit','landscape','gouache','travelposter','dreamsky'],['Autumn','Summer'],'nostalgic and golden, like a half-remembered summer, sweet with a little ache'],
+  ['cosy','Cosy and domestic','Feelings and tone',/cosy|cozy|domestic|slice of life|fireplace|winter|snow|baking|blanket|living together/,['flatlay','still','gouache','midcentury','planes','sunlit'],['Cosy winter','Spring garden'],'snug and lived-in, warm light, soft textures and small everyday comforts'],
+  ['slowburn','Slow burn','Romance and tropes',/slow burn|slowburn|tension|almost kiss|restraint/,['line','planes','dreamsky','impressionist','macro','nightwindow'],['Soft romance','Autumn'],'restrained and charged, longing held back, quiet tension that builds slowly'],
+  ['e2l','Enemies to lovers','Romance and tropes',/enemies|rivals|rivalry|hate to love|antagonis/,['riso','duotone','type','swiss','geometric','halftone'],['Black, white, one red'],'sharp and charged, two opposing forces drawn together, bold contrast'],
+  ['f2l','Friends to lovers','Romance and tropes',/friends to lovers|best friends|childhood friends|realising|realizing|roommates/,['sunlit','gouache','midcentury','flat','pattern','flatlay'],['Summer','Soft romance'],'warm and familiar, an easy closeness slowly turning into something more'],
+  ['fake','Fake dating and tropes','Romance and tropes',/fake dating|fake relationship|marriage of convenience|only one bed|trope|pretend/,['cutshapes','flat','concept','midcentury','pattern','riso'],['Retro pop','Soft romance'],'playful and knowing, a little theatrical, romance with a wink'],
+  ['soulmate','Soulmate and destiny','Romance and tropes',/soulmate|destiny|fated|red string|meant to be|timeline/,['dreamsky','line','gradient','artnouveau','negative','cyanotype'],['Soft romance','Pastel dream'],'fated and dreamlike, two threads pulled together, soft glow and quiet inevitability'],
+  ['reunion','Second chance and reunion','Romance and tropes',/second chance|reunion|reunited|exes|ex-|return|years later/,['impressionist','nightwindow','travelposter','line','planes','dreamsky'],['Autumn','Soft romance'],'bittersweet and hopeful, an old warmth coming back, a door left open'],
+  ['forbidden','Forbidden love and dark romance','Romance and tropes',/forbidden|dark romance|possessive|obsess|jealous|toxic|dubious/,['foil','chiaroscuro','stainedglass','keyhole','duotone','crimsonmanor'],['Noir and moody','Black, white, one red'],'dark, intense and dangerous, velvet shadows and a single hot colour'],
+  ['steamy','Steamy and sultry','Romance and tropes',/smut|steamy|spicy|pwp|erotic|sexual tension|sultry/,['macro','chiaroscuro','foil','gradient','artnouveau','duotone'],['Black, white, one red','Soft romance'],'sultry and warm, hot colours and soft shadow, suggestion only through light, fabric and shape, nothing explicit'],
+  ['sitcom','Sitcom and banter','Comedy',/sitcom|banter|comedy|funny|humou?r|witty|bickering|slice of life/,['cutshapes','flat','midcentury','riso','geometric','wavetype'],['Retro pop','Summer'],'bright, snappy and playful, like a sitcom title card, cheerful and fast'],
+  ['crack','Crack fic and chaos','Comedy',/crack|chaos|chaotic|absurd|meme|gremlin|ridiculous|unhinged|silly/,['collage','concept','pattern','cutshapes','surreal','halftone'],['Retro pop'],'absurd and deadpan, chaotic and gleefully unserious, one bizarre idea played completely straight'],
+  ['parody','Parody and meta','Comedy',/parody|meta|fourth wall|crossover|self-insert|trope subversion|satire/,['concept','collage','type','pattern','cutshapes','pulp'],['Retro pop'],'clever and tongue-in-cheek, a visual joke that rewards a second look'],
+  ['mystery','Mystery and detective','Mystery and dark',/mystery|detective|whodunit|investigat|clues|case fic|noir|spy/,['pulp','chiaroscuro','halftone','negative','concept','keyhole'],['Noir and moody'],'curious and shadowy, a question left hanging, half-lit and watchful'],
+  ['thriller','Thriller and crime','Mystery and dark',/thriller|crime|heist|mafia|assassin|hitman|conspiracy|chase|undercover/,['cinematic','duotone','halftone','lightcut','negative','pulp'],['Noir and moody','Black, white, one red'],'tense and fast, hard light and long shadows, everything on edge'],
+  ['horror','Horror and creepy','Mystery and dark',/horror|creepy|scary|nightmare|haunted|monster|body horror|slasher|eerie/,['mothplate','chiaroscuro','spirit','lightcut','wallpaper','linocut'],['Noir and moody'],'uneasy and eerie, something wrong at the edge of the frame, quiet dread'],
+  ['gothic','Gothic','Mystery and dark',/gothic|manor|mansion|victorian|macabre|ancestral|haunted house|crumbling/,['crimsonmanor','mourning','keyhole','doorway','stainedglass','wallpaper'],['Noir and moody'],'brooding and ornate, candlelight and old stone, grand decay and secrets in the walls'],
+  ['psych','Psychological','Mystery and dark',/psychological|paranoia|gaslight|unreliable|obsession|madness|mind games|dissociat/,['keyhole','wallpaper','doorway','lightcut','mothplate','surreal'],['Noir and moody'],'unsettled and claustrophobic, a mind turning in on itself, familiar things slightly wrong'],
+  ['tragedy','Tragedy and loss','Mystery and dark',/tragedy|character death|major character death|mourning|funeral|widow|death|grief/,['mourning','nightwindow','negative','line','sumi','planes'],['Noir and moody'],'hushed and sorrowful, an empty space where someone was, grief held with tenderness'],
+  ['fantasy','Fantasy and magic','Fantasy and speculative',/fantasy|magic|dragon|wizard|witch|sorcer|quest|kingdom|spell/,['artnouveau','stainedglass','woodblock','specimen','linocut','gouache'],['Fantasy and magic'],'storybook and enchanted, old magic, ornament and wonder, a world slightly bigger than ours'],
+  ['fairy','Fairy tale and folklore','Fantasy and speculative',/fairy tale|fairytale|folklore|fae\b|faerie|mythology|retelling|myth|legend/,['woodblock','linocut','artnouveau','surreal','specimen','sumi'],['Fantasy and magic','Spring garden'],'timeless and slightly eerie, a tale told by firelight, beautiful and a little dangerous'],
+  ['supernatural','Supernatural and paranormal','Fantasy and speculative',/supernatural|paranormal|ghost|spirit|demon|angel|occult|haunting|psychic/,['spirit','surreal','nightwindow','linocut','woodblock','chiaroscuro'],['Fantasy and magic','Noir and moody'],'otherworldly and hushed, a presence just out of sight, moonlit and strange'],
+  ['vampire','Vampires','Fantasy and speculative',/vampire|blood|immortal|fangs|undead|bite/,['foil','stainedglass','crimsonmanor','mourning','chiaroscuro','lightcut'],['Noir and moody','Black, white, one red'],'dark, velvet and ancient, candlelit elegance with a hint of danger'],
+  ['wolf','Werewolves and shifters','Fantasy and speculative',/werewolf|werewolves|shifter|shapeshift|pack|lycan|were-/,['linocut','woodblock','nightwindow','chiaroscuro','landscape','spirit'],['Fantasy and magic','Autumn'],'wild and moonlit, forest dark, instinct and belonging, rough edges with warmth underneath'],
+  ['abo','Omegaverse','Fantasy and speculative',/omegaverse|a\/b\/o|alpha\/beta\/omega|alpha\/omega|\babo\b|omega\b|nesting/,['nightwindow','macro','woodblock','dreamsky','artnouveau','chiaroscuro'],['Fantasy and magic','Pastel dream'],'primal yet tender, moonlit and warm, instinct, nesting comforts and belonging, expressed through colour and light only'],
+  ['scifi','Sci-fi and cyberpunk','Fantasy and speculative',/sci-?fi|science fiction|cyberpunk|robot|android|alien|future|space opera|\bai\b|cyborg/,['duotone','cyanotype','gradient','geometric','wavetype','swiss'],['Space and sci-fi'],'cool, futuristic and precise, glowing light against dark, clean lines and distance'],
+  ['dystopia','Dystopian and apocalypse','Fantasy and speculative',/dystopia|apocalypse|post-apocalyptic|survival|wasteland|zombie|end of the world|collapse/,['swiss','duotone','negative','halftone','landscape','cinematic'],['Space and sci-fi','Noir and moody'],'bleak and stripped back, wide empty spaces, harsh light and a fragile spark of hope'],
+  ['time','Time travel and AUs','Fantasy and speculative',/time travel|timeline|time loop|alternate universe|parallel|multiverse|reset|groundhog/,['surreal','gradient','cyanotype','concept','negative','nightwindow'],['Space and sci-fi','Pastel dream'],'dreamlike and looping, a moment repeating or bending, clocks and horizons that do not quite agree'],
+  ['hero','Superhero and action','Fantasy and speculative',/superhero|superpower|vigilante|hero|villain|powers|action|battle|team-up/,['halftone','pulp','geometric','riso','cutshapes','type'],['Retro pop','Black, white, one red'],'bold and kinetic, comic-book energy, big shapes and punchy colour'],
+  ['adventure','Adventure and road trip','Settings and AUs',/adventure|road trip|journey|travel|exploration|expedition|quest|hiking/,['travelposter','landscape','planes','flat','sunlit','woodblock'],['Summer','Sea and sky'],'open and bright, a horizon calling, wind in your hair and a long road ahead'],
+  ['sea','Pirates and the sea','Settings and AUs',/pirate|sailor|ship|sea\b|ocean|lighthouse|mermaid|island|harbou?r/,['woodblock','travelposter','cyanotype','linocut','landscape','sumi'],['Sea and sky'],'salt, wind and open water, weathered and romantic, an old map feeling'],
+  ['history','Historical and period','Settings and AUs',/historical|period|regency|victorian|medieval|ancient|renaissance|wwii|1920s|1950s|edwardian/,['specimen','linocut','woodblock','impressionist','artnouveau','still'],['Autumn'],'aged and elegant, like a well-kept antique print, formal, textured and a little faded'],
+  ['academia','Dark academia','Settings and AUs',/dark academia|academia|university|college|library|boarding school|scholar|thesis|campus/,['specimen','chiaroscuro','still','mourning','woodblock','linocut'],['Autumn','Noir and moody'],'candlelit and bookish, old stone, ink and leather, quiet obsession and secrets'],
+  ['school','School and college AU','Settings and AUs',/high school|school au|college au|campus au|teenagers|classmates|graduation|prom|dorm/,['flat','cutshapes','riso','midcentury','pattern','wavetype'],['Autumn','Retro pop'],'youthful and bright, notebooks and corridors, a little awkward and full of possibility'],
+  ['coffee','Coffee shop and small town','Settings and AUs',/coffee shop|cafe|bakery|small town|florist|bookshop|bookstore|barista|farm|cottage/,['flatlay','gouache','still','midcentury','sunlit','flat'],['Spring garden','Cosy winter'],'warm, small and friendly, steam, pastry and morning light, a place where everyone knows your name'],
+  ['sports','Sports AU','Settings and AUs',/sports|hockey|football|soccer|basketball|baseball|skating|swimm|rugby|athlete|team captain/,['riso','duotone','type','swiss','geometric','halftone'],['Black, white, one red','Retro pop'],'driven and athletic, big bold shapes, speed and rivalry, a clean competitive edge'],
+  ['music','Music and band AU','Settings and AUs',/band|music|rock|concert|singer|idol|guitar|punk|musician|songwriter|album/,['wavetype','halftone','pulp','riso','type','collage'],['Retro pop'],'loud, loose and electric, gig-poster energy, grain, ink and neon'],
+  ['chat','Chat, texts and epistolary','Settings and AUs',/chat fic|text fic|group chat|texting|social media|letters|epistolary|diary|journal|emails?\b|zine/,['collage','type','riso','wavetype','flatlay','specimen'],['Retro pop','Autumn'],'intimate and fragmentary, scraps of conversation and paper, close and confessional'],
+  ['found','Found family','Settings and AUs',/found family|family|team|friendship|chosen family|ensemble|squad|household/,['gouache','flat','midcentury','sunlit','pattern','travelposter'],['Summer','Autumn'],'warm and crowded, a table with too many chairs, mismatched pieces that fit together'],
+  ['coming','Coming of age','Settings and AUs',/coming of age|growing up|first love|teen|adolescen|summer before|self-discovery|identity/,['sunlit','impressionist','landscape','planes','gouache','travelposter'],['Summer','Autumn'],'tender and uncertain, bright light and big feelings, standing at the edge of something new']
+];
+const GEN_GROUPS = [...new Set(GENRES.map(g => g[2]))];
+$('#genre').innerHTML = '<option value="">Not sure / skip</option>' +
+  GEN_GROUPS.map(gr => '<optgroup label="' + gr + '">' + GENRES.filter(g => g[2] === gr).map(g => '<option value="' + g[0] + '">' + g[1] + '</option>').join('') + '</optgroup>').join('');
+$('#styleMenu').insertAdjacentHTML('afterbegin', grp('Fits this genre', [], true, 'genSec'));
+function genreObj(){ const el = $('#genre'); return el ? (GENRES.find(g => g[0] === el.value) || null) : null; }
+function genreTone(){ try{ const g = genreObj(); return g ? g[6] : ''; }catch(e){ return ''; } }
+function genreMoodIdx(){ try{ const g = genreObj(); return g ? g[5].map(n => MOODS.findIndex(m => m.n === n)).filter(i => i >= 0) : []; }catch(e){ return []; } }
+function genreHint(){
+  try{
+    const box = $('#genHint'); if(!box) return;
+    if($('#genre').value){ box.hidden = true; return; }
+    const text = ['title','tags','summary'].map(id => $('#'+id).value).join(' ').toLowerCase();
+    const hits = GENRES.map(g => [g, sugHits(g[3], text)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const html = hits.map(([g]) => '<button type="button" class="chip" data-g="' + g[0] + '">' + esc(g[1]) + '</button>').join('');
+    if(box.dataset.h !== html){ box.dataset.h = html; box.querySelector('.hc').innerHTML = html; }
+    box.hidden = !hits.length;
+  }catch(e){}
+}
+function applyGenre(){
+  const g = genreObj(), sec = $('#genSec');
+  fillSection('genSec', g ? g[4].filter(k => STYLES[k]) : []);
+  if(g){ sec.querySelector('summary').firstChild.textContent = 'Fits ' + g[1]; sec.open = true; }
+  refreshCards(); renderInfo(); build();
+  $('#genNote').textContent = g ? 'Style ideas for this genre are at the top of the Style menu, and Surprise me stays within them.' : '';
+  if(g) keepPos($('#genre'), () => toggleMenu(true));
+}
+function resetGenre(){ $('#genre').value = ''; $('#genNote').textContent = ''; fillSection('genSec', []); }
+$('#genre').addEventListener('change', applyGenre);
+$('#genHint').addEventListener('click', e => {
+  const b = e.target.closest('[data-g]'); if(!b) return;
+  $('#genre').value = b.dataset.g; applyGenre();
+});
+
 // Surprise me: roll a new style, mood palette and title look in one tap (never the one you already have)
-const rollFrom = (list, cur) => { const pool = list.filter(x => x !== cur); return pool[Math.floor(Math.random() * pool.length)]; };
+const rollFrom = (list, cur) => { const pool = list.filter(x => x !== cur).length ? list.filter(x => x !== cur) : list; return pool[Math.floor(Math.random() * pool.length)]; };
 $('#surprise').addEventListener('click', () => {
-  const st = rollFrom(Object.keys(STYLES).filter(k => !STYLES[k].auto), $('#style').value);
+  const gs = genreObj();
+  const st = rollFrom(gs ? gs[4].filter(k => STYLES[k]) : Object.keys(STYLES).filter(k => !STYLES[k].auto), $('#style').value);
   const lk = rollFrom(Object.keys(TITLE_LOOKS).filter(k => !TITLE_LOOKS[k].auto), $('#titleLook').value);
-  const cur = PAL.get(), md = rollFrom(MOODS, MOODS.find(m => sameSet(m.c, cur)));
+  const cur = PAL.get(), md = rollFrom(gs ? MOODS.filter(m => gs[5].includes(m.n)) : MOODS, MOODS.find(m => sameSet(m.c, cur)));
   pickStyle(st, true);
   pickLook(lk);
   PAL.set(md.c); markMoods(); // this one rebuilds the prompt
@@ -1758,7 +1850,7 @@ $('#newFic').addEventListener('click', () => {
   p.removeAttribute('src'); delete p.dataset.url; p.hidden = true;
   $('#coverName').textContent = ''; $('#coverPage').checked = false; syncEpub(); dlMsg('');
   ['title','author','fandom','tags','summary','object','prompt'].forEach(id => $('#'+id).value = '');
-  $('#useSum').checked = false; $('#askFirst').checked = false;
+  $('#useSum').checked = false; $('#askFirst').checked = false; resetGenre();
   document.querySelector('input[name=imgMode][value=none]').checked = true; syncMode();
   $('#note').textContent = ''; setMsg('');
   $('#slotT').textContent = 'Drop an .epub here'; $('#slotS').textContent = 'or tap to choose one';
