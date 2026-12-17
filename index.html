@@ -140,6 +140,18 @@ button:active{transform:translateY(1px)}
 .card img{display:block;width:100%;aspect-ratio:5/8;object-fit:cover;border-radius:4px;box-shadow:0 8px 16px -10px var(--shadow)}
 .card .bd{position:absolute;top:.15rem;right:.15rem;font-style:normal;font-size:.75rem;line-height:1;padding:.18rem .3rem;border-radius:999px;background:var(--field);box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .card .bd.st{left:.15rem;right:auto;color:#b8860b}
+/* style menu: category tabs + search */
+.mtabs{position:sticky;top:0;z-index:3;display:grid;gap:.5rem;margin:-1rem -1rem .6rem;padding:.7rem 1rem .5rem;background:var(--field);border-bottom:1px solid var(--line);border-radius:16px 16px 0 0}
+.mtabs input{width:100%}
+.mrow{position:relative;display:flex;flex-wrap:nowrap;gap:.4rem;overflow-x:auto;scrollbar-width:none;padding-bottom:.15rem}
+.mrow::-webkit-scrollbar{display:none}
+.mrow .chip{flex:none;white-space:nowrap}
+.mrow .chip small{color:var(--muted);font-size:.72rem}
+.menu.tabbed .sec>summary{display:none}
+.menu.tabbed .cards{margin-top:0}
+.sec.tabOff,.card.qOff{display:none}
+.menu .mnone{margin:.6rem 0;color:var(--muted);font-size:.9rem}
+@media (max-width:560px){.menu .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}}
 .sec[hidden]{display:none}
 .styleinfo{margin:.2rem 0 1rem;padding:.85rem 1rem;border-radius:14px;background:var(--field);border:1px solid var(--line);display:grid;gap:.6rem;font-size:.92rem}
 .styleinfo p{margin:0}
@@ -2607,6 +2619,62 @@ $('#decOut').addEventListener('click', e => {
 $('#decPv').addEventListener('click', togglePv);
 $('#decideBtn').addEventListener('click', () => { DEC.n = 0; decideRun(); });
 $('#decAgain').addEventListener('click', () => { DEC.n++; decideRun(); });
+
+// ---- style menu: one category at a time, with search ----
+const MENU = {tab:'', q:'', gen:'', manual:false};
+const menuEl = $('#styleMenu');
+menuEl.insertAdjacentHTML('afterbegin', '<div class="mtabs" id="mTabs"><input type="text" id="mSearch" inputmode="search" autocomplete="off" placeholder="Search styles" aria-label="Search styles"><div class="mrow" id="mRow" role="group" aria-label="Style groups"></div></div>');
+function menuSync(){
+  const secs = [...menuEl.querySelectorAll('.sec')];
+  secs.forEach((sc, i) => { if(!sc.dataset.t) sc.dataset.t = sc.id || 'g' + i; });
+  const live = secs.filter(sc => !sc.hidden);
+  const gv = $('#genre').value;
+  if(gv !== MENU.gen){ MENU.gen = gv; if(gv && !$('#genSec').hidden){ MENU.tab = 'genSec'; MENU.manual = false; } }
+  if(!MENU.manual){
+    // until you pick a tab yourself: this genre's styles, else the ones suggested for the fic, else the first group
+    const d = live.find(sc => sc.id === 'genSec') || live.find(sc => sc.id === 'sugSec') || live.find(sc => sc.querySelector('.card') && !sc.querySelector('[data-k=auto]')) || live[0];
+    MENU.tab = d ? d.dataset.t : 'all';
+  } else if(MENU.tab !== 'all' && !live.some(sc => sc.dataset.t === MENU.tab)) MENU.manual = false;
+  const lab = sc => sc.querySelector('summary').firstChild.textContent.trim().replace(/ for this fic$/, '');
+  const html = '<button type="button" class="chip" data-t="all" aria-pressed="' + (MENU.tab === 'all') + '">All styles</button>' +
+    live.map(sc => '<button type="button" class="chip" data-t="' + sc.dataset.t + '" aria-pressed="' + (MENU.tab === sc.dataset.t) + '">' + esc(lab(sc)) + ' <small>' + sc.querySelectorAll('.card').length + '</small></button>').join('');
+  const row = $('#mRow'); if(row.dataset.h !== html){ row.dataset.h = html; row.innerHTML = html; }
+  const q = MENU.q.trim().toLowerCase(), seen = new Set();
+  menuEl.classList.toggle('tabbed', !q && MENU.tab !== 'all');
+  let any = false;
+  secs.forEach(sc => {
+    let on;
+    if(q){
+      let n = 0;
+      sc.querySelectorAll('.card').forEach(c => {
+        const k = c.dataset.k, hit = !seen.has(k) && (STYLES[k].label + ' ' + k).toLowerCase().includes(q);
+        c.classList.toggle('qOff', !hit); if(hit){ seen.add(k); n++; }
+      });
+      on = !sc.hidden && n > 0; if(on) any = true;
+    } else {
+      sc.querySelectorAll('.qOff').forEach(c => c.classList.remove('qOff'));
+      on = MENU.tab === 'all' || sc.dataset.t === MENU.tab;
+    }
+    sc.classList.toggle('tabOff', !on);
+    if(on && (q || MENU.tab !== 'all')) sc.open = true;
+  });
+  let none = menuEl.querySelector('.mnone');
+  if(q && !any){ if(!none){ none = document.createElement('p'); none.className = 'mnone'; none.textContent = 'No styles match that.'; menuEl.appendChild(none); } }
+  else if(none) none.remove();
+}
+$('#mRow').addEventListener('click', e => {
+  const b = e.target.closest('[data-t]'); if(!b) return;
+  MENU.tab = b.dataset.t; MENU.manual = true; MENU.q = ''; $('#mSearch').value = ''; menuSync();
+  const row = $('#mRow'), on = row.querySelector('[aria-pressed=true]');
+  if(on) row.scrollTo({left: on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2, behavior:'smooth'});
+});
+$('#mSearch').addEventListener('input', e => { MENU.q = e.target.value; menuSync(); });
+let menuQueued = false;
+new MutationObserver(list => {
+  if(list.every(m => m.target.closest && m.target.closest('#mTabs')) || menuQueued) return;
+  menuQueued = true; requestAnimationFrame(() => { menuQueued = false; menuSync(); });
+}).observe(menuEl, {childList:true, subtree:true, attributes:true, attributeFilter:['hidden']});
+menuSync();
 
 takeFromHash();
 addEventListener('hashchange', takeFromHash);
