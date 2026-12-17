@@ -1844,7 +1844,8 @@ function takeFromHash(){
     load(b);
     setMsg('');
     history.replaceState(null, '', location.pathname + location.search);
-    $('#panel').scrollIntoView({behavior:'smooth', block:'start'});
+    // land on "Can't decide?", with the image row just above it
+    requestAnimationFrame(() => { const d = $('#decide'); if(d) scrollTo({top: d.getBoundingClientRect().top + scrollY - innerHeight * 0.22, behavior:'smooth'}); });
   }catch(err){
     setMsg("Couldn't read the fic from AO3: " + err.message + '. You can still drop in the epub.', true);
   }
@@ -2569,8 +2570,8 @@ function decideRun(){
     const lead = k => !PHOTO.has(k) || own(k);
     const ok = k => !usedSt.has(k);
     const pools = [fits.filter(k => ok(k) && lead(k)), fits.filter(ok), all.filter(k => ok(k) && lead(k)), all.filter(ok)];
-    const pool = pools.find(x => x.length), mine = pool.filter(own);
-    const pick = PVMODE === 'mine' && mine.length ? mine : pool;
+    const cand = pools.find(x => x.length), mine = cand.filter(own);
+    const pick = PVMODE === 'mine' && mine.length ? mine : cand;
     const st = pick[n % pick.length];
     const names = g ? g[5] : ['Soft romance'];
     const text = ['title','tags'].map(id => ($('#'+id).value || '').toLowerCase()).join(' ');
