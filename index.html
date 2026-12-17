@@ -208,6 +208,8 @@ fieldset.checks legend{font-weight:600;font-size:.92rem;padding:0;margin-bottom:
 .pk .selTxt{margin-left:auto;text-align:right}
 .presets{display:grid;gap:.4rem}
 .chips{display:flex;flex-wrap:wrap;gap:.45rem}
+.chips .chip[hidden]{display:none}
+.presets select{width:100%}
 .chip{display:inline-flex;align-items:center;gap:.5rem;font:inherit;font-size:.82rem;font-weight:500;color:var(--ink);background:var(--panel);
   border:1px solid var(--line);border-radius:999px;padding:.3rem .75rem .3rem .45rem;box-shadow:none}
 .chip:hover{transform:none;filter:none;border-color:var(--btn2)}
@@ -402,6 +404,7 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
           <div class="fromPic"><button type="button" class="chip" id="picBtn"><span aria-hidden="true">🖼️</span>Colours from a picture</button><input type="file" id="picFile" accept="image/*" hidden aria-label="Choose a picture to take colours from"><small id="picNote" aria-live="polite"></small></div>
           <div class="presets">
             <small>Mood palettes <span id="sugNote"></span></small>
+            <select id="moodSel" aria-label="Palette group"></select>
             <div class="chips" id="moodChips"></div>
           </div>
           <div class="swatches" id="paletteSw"></div>
@@ -2119,8 +2122,35 @@ function suggestMoods(){
   hits.forEach((h,r) => { const b = moodBox.querySelector('.chip[data-i="'+h.i+'"]'); b.classList.add('sug'); b.style.order = -10 + r; });
   $('#sugNote').textContent = hits.length ? '(starred ones match this fic)' : '';
   $('#paletteSel').dataset.hint = hits.length ? 'Try: ' + MOODS[hits[0].i].n : '';
+  moodFilter();
   PAL.refresh();
 }
+// palettes shown one group at a time, so the list stays short
+const MOOD_GROUPS = [
+  ['warm', 'Warm and cosy', ['Cosy winter','Autumn','Golden hour','Desert dusk','Cocoa and cream','Olive and rust','Pumpkin patch','Sunflower field','Mustard and teal','Peaches and cream','Summer']],
+  ['cool', 'Cool and watery', ['Sea and sky','Coastal','Ocean deep','Arctic','Cobalt and cream','Rainy day','Monochrome blue','Sapphire sky','Space and sci-fi','Midsummer night','Forest green']],
+  ['soft', 'Soft and pastel', ['Soft romance','Pastel dream','Lavender haze','Cherry blossom','Strawberry milk','Blush and gold','Opal','Candy pop','Mint and cherry','Spring garden']],
+  ['dark', 'Dark and moody', ['Noir and moody','Midnight library','Rose and ash','Berry wine','Ink and ember','Storm and gold','Bruised sky','Neon night','Black and gold','Mono and gold','Emerald and gold','Fantasy and magic']],
+  ['bold', 'Bold and graphic', ['Retro pop','Black, white, one red','Red and cream']]
+];
+const MOODSEL = {v:'', manual:false};
+function moodFilter(){
+  const sel = $('#moodSel'), chips = [...moodBox.querySelectorAll('.chip')];
+  const sug = chips.filter(c => c.classList.contains('sug')).length;
+  const opts = (sug ? [['sug', 'Suggested for this fic', sug]] : []).concat(MOOD_GROUPS.map(g => [g[0], g[1], g[2].length]), [['all', 'All palettes', chips.length]]);
+  const html = opts.map(o => '<option value="' + o[0] + '">' + o[1] + ' (' + o[2] + ')</option>').join('');
+  if(sel.dataset.h !== html){ sel.dataset.h = html; sel.innerHTML = html; }
+  if(!MOODSEL.manual) MOODSEL.v = sug ? 'sug' : 'warm';
+  if(!opts.some(o => o[0] === MOODSEL.v)) MOODSEL.v = 'warm';
+  sel.value = MOODSEL.v;
+  const grp = MOOD_GROUPS.find(g => g[0] === MOODSEL.v);
+  chips.forEach(c => {
+    const m = MOODS[c.dataset.i];
+    const on = MOODSEL.v === 'all' || (MOODSEL.v === 'sug' ? c.classList.contains('sug') : grp && grp[2].includes(m.n));
+    c.hidden = !on;
+  });
+}
+$('#moodSel').addEventListener('input', e => { MOODSEL.v = e.target.value; MOODSEL.manual = true; moodFilter(); });
 
 // Colours from a picture: find the five most distinct main colours in any image and use them as the palette
 async function picColours(file){
