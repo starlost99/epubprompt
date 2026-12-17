@@ -280,6 +280,13 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
 .decide .dbar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:.2rem}
 .decide .dbar button{padding:.45rem 1rem;font-size:.88rem}
 @media (prefers-color-scheme:dark){.decide .dtxt .k{color:var(--btn1)}}
+.ask{display:grid;gap:.35rem;margin:0 0 1.2rem}
+.ask button{width:100%}
+.ask small,.paste small{color:var(--muted)}
+.paste{display:grid;gap:.35rem;margin-top:1rem}
+.paste button{width:100%}
+.paste textarea[hidden]{display:none}
+.ask .paste{margin-top:.5rem}
 </style>
 </head>
 <body>
@@ -294,6 +301,11 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
       <span class="t" id="slotT">Drop an .epub here</span>
       <span class="s" id="slotS">or tap to choose one</span>
     </label>
+    <div class="paste" id="pasteBox">
+      <button type="button" id="pasteA">Paste Claude's answers</button>
+      <textarea id="pasteT" rows="4" hidden aria-label="Paste Claude's answers here" placeholder="Paste Claude's answers here"></textarea>
+      <small id="pasteNote" role="status" aria-live="polite"></small>
+    </div>
     <details class="pk bm" id="bm">
       <summary><span>Open from AO3 with a bookmark</span></summary>
       <div class="pkBody">
@@ -345,6 +357,10 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
 
     <section class="panel" id="panel" hidden aria-label="Prompt settings">
       <p class="hint">Check what was read from the file and cut anything you don't want the AI to see. The prompt updates as you type.</p>
+      <div class="ask">
+        <button type="button" id="copyQ">Copy questionnaire and open Claude</button>
+        <small id="qNote" role="status" aria-live="polite">Paste it into Claude with the fic's epub or link.</small>
+      </div>
       <div class="row">
         <label class="f">Title <input type="text" id="title"></label>
         <label class="f">Author <input type="text" id="author"></label>
@@ -1567,10 +1583,13 @@ async function readEpub(file){
 
   // AO3 puts its tag block on the first page of the epub
   const dl = {};
-  let blockquote = '';
+  let blockquote = '', link = '';
   for(const href of spine.slice(0,3)){
     let html;
     try{ html = await get(dir+href.split('#')[0]); }catch(e){ continue; }
+    // AO3 prints the work's own address on the first page of its downloads
+    const own = html.match(/Posted originally on[\s\S]{0,300}?archiveofourown\.org\/works\/(\d+)/);
+    if(own && !link) link = ao3Link(own[1]);
     const doc = new DOMParser().parseFromString(html,'text/html');
     doc.querySelectorAll('dt').forEach(dt=>{
       const dd = dt.nextElementSibling;
@@ -1590,11 +1609,16 @@ async function readEpub(file){
     author: dc('creator').join(', '),
     fandom: (dl['fandom'] || dl['fandoms'] || []).join(', '),
     tags: dl['additional tags'] || dc('subject'),
-    summary: desc ? strip(desc) : blockquote
+    summary: desc ? strip(desc) : blockquote,
+    link
   };
 }
 
+const ao3Link = id => 'https://archiveofourown.org/works/' + id;
+let LINK = '';
 function load(b){
+  LINK = b.link || '';
+  $('#qNote').textContent = "Paste it into Claude with the fic's epub" + (LINK ? ' (the AO3 link is already in it).' : ' or link.');
   const keep = [], drop = [];
   b.tags.forEach(t => (HOLD.test(t) || SENSITIVE.test(t) || t.length>45 ? drop : keep).push(t));
   held = drop.length;
@@ -1604,6 +1628,7 @@ function load(b){
   $('#slotS').textContent = b.author || 'Choose another file';
   $('#drop').classList.add('filled');
   $('#panel').hidden = false;
+  $('.ask').appendChild($('#pasteBox'));
   syncEpub();
   build();
 }
@@ -1832,6 +1857,7 @@ function takeFromHash(){
     const d = JSON.parse(decodeURIComponent(m[1]));
     const str = v => typeof v === 'string' ? v : '';
     const b = {
+      link: (m => m ? ao3Link(m[1]) : '')(str(d.epub).match(/^https:\/\/archiveofourown\.org\/downloads\/(\d+)\//)),
       title: str(d.title), author: str(d.author), fandom: str(d.fandom), summary: str(d.summary),
       tags: Array.isArray(d.tags) ? d.tags.map(str).filter(Boolean) : []
     };
@@ -2022,7 +2048,7 @@ function colourPicker(id, max){
     addHex:hex => { if(!box.querySelector('.sw[data-n="'+hex+'"]')) add(hex, hex); }};
 }
 const PAL = colourPicker('palette', 5);
-colourPicker('textColor', 1);
+const TXT = colourPicker('textColor', 1);
 
 // mood palettes: click to apply; the ones that match the fic's tags, title and summary get a star and float to the front
 const MOODS = [
@@ -2338,6 +2364,7 @@ renderCombos();
 
 // clear everything about the current fic, keep your style settings
 $('#newFic').addEventListener('click', () => {
+  $('#bm').before($('#pasteBox')); $('#pasteT').value = ''; $('#pasteT').hidden = true; $('#pasteNote').textContent = '';
   EPUB.file = null; COVER = null; held = 0; FROMLINK = false;
   $('#file').value = ''; $('#coverFile').value = '';
   const p = $('#coverPrev');
@@ -2529,6 +2556,167 @@ function decideRun(){
 }
 $('#decideBtn').addEventListener('click', () => { DEC.n = 0; decideRun(); });
 $('#decAgain').addEventListener('click', () => { DEC.n++; decideRun(); });
+
+// ---- questionnaire for Claude ----
+function questionnaire(){
+  const v = id => $('#'+id).value.trim();
+  const list = a => a.join('\n');
+  return list([
+    'Help me choose a book cover for this fanfic.',
+    '',
+    'Title: ' + v('title'),
+    'Author: ' + v('author'),
+    'Fandom: ' + v('fandom'),
+    ...(LINK ? ['AO3 link: ' + LINK] : []),
+    '',
+    'HOW TO DO IT',
+    '- Read the fic from the attached epub' + (LINK ? ' or the link above' : ' or the link I give you') + '. Skim for tone, setting, recurring objects, colours, weather and light.',
+    '- If you cannot open the fic, say so and ask me for the epub. Do not guess from the title or from memory.',
+    '- No spoilers: nothing in your answer may give away a twist, a death or the ending.',
+    '- Pick what gives the strongest cover for THIS fic, not the safest choice. Use only the codes listed below.',
+    '',
+    'QUESTIONS',
+    '1. GENRE: which one genre fits best?',
+    '2. STYLE: which one style makes the best cover?',
+    '3. OBJECT: what single object or image should be the focal point? Be specific and visual.',
+    '4. PALETTE: which 3 to 5 colours?',
+    '5. TITLE_LOOK: which lettering?',
+    '6. TEXT_COLOUR: which one colour for the title, readable against the background?',
+    '7. PEOPLE: should figures appear, or objects and places only?',
+    '8. NOTES: in one or two sentences, what mood, light, composition or motif should the artist know?',
+    '9. AVOID: which cliches or wrong signals should the cover stay away from?',
+    '',
+    'GENRE CODES',
+    list(GEN_GROUPS.map(gr => gr + ': ' + GENRES.filter(g => g[2] === gr).map(g => g[0] + ' (' + g[1] + ')').join(', '))),
+    '',
+    'STYLE CODES (code = name: what it suits)',
+    list(Object.entries(STYLES).filter(([k, s]) => !s.auto).map(([k, s]) => k + ' = ' + s.label + (INFO[k] ? ': ' + INFO[k][0] : ''))),
+    '',
+    'TITLE_LOOK CODES',
+    list(Object.entries(TITLE_LOOKS).filter(([k]) => k !== 'auto').map(([k, o]) => k + ' = ' + o.label)),
+    '',
+    'COLOURS (use these names, or a #rrggbb code)',
+    SWATCHES.map(x => x[0]).join(', '),
+    '',
+    'REPLY FORMAT',
+    'First, two or three spoiler-free sentences describing the cover idea. Then exactly this, in one code block so I can copy it:',
+    '',
+    '```',
+    'COVER ANSWERS',
+    'TITLE: ' + v('title'),
+    'AUTHOR: ' + v('author'),
+    'FANDOM: ' + v('fandom'),
+    'GENRE: code',
+    'STYLE: code',
+    'OBJECT: text',
+    'PALETTE: colour, colour, colour',
+    'TITLE_LOOK: code',
+    'TEXT_COLOUR: colour',
+    'PEOPLE: yes or no',
+    'NOTES: text',
+    'AVOID: text',
+    '```'
+  ]);
+}
+$('#copyQ').addEventListener('click', () => {
+  const text = questionnaire();
+  // start the copy inside the tap, then open the app straight away (same as the ChatGPT button)
+  const copied = copyText(text);
+
+  const ua = navigator.userAgent || '';
+  // app links only, never a web address, so this can't end up in the browser
+  location.href = /Android/.test(ua)
+    ? 'intent://claude.ai/new#Intent;scheme=claude;package=com.anthropic.claude;end'
+    : 'claude://claude.ai/new';
+
+  copied.then(ok => {
+    $('#qNote').textContent = ok ? "Copied \u2713 Paste it into Claude with the fic's epub" + (LINK ? '.' : ' or link.') : "Couldn't copy. Tap again.";
+  });
+});
+
+// ---- Claude's answers back into the tool ----
+function readAnswers(text){
+  const at = text.lastIndexOf('COVER ANSWERS');
+  if(at < 0) return null;
+  const a = {}; let key = '';
+  for(const raw of text.slice(at).split('\n').slice(1)){
+    if(/^\s*```/.test(raw)) break;
+    const line = raw.replace(/\*\*/g, '').trim();
+    const m = line.match(/^(TITLE|AUTHOR|FANDOM|GENRE|STYLE|OBJECT|PALETTE|TITLE_LOOK|TEXT_COLOUR|PEOPLE|NOTES|AVOID):\s*(.*)$/);
+    if(m){ key = m[1]; a[key] = m[2]; }
+    else if(key && line) a[key] += ' ' + line;
+    if(!line && key === 'AVOID') break;
+  }
+  return a;
+}
+function applyAnswers(text){
+  const say = t => $('#pasteNote').textContent = t;
+  const a = readAnswers(text);
+  if(!a || !a.STYLE){ say("No answers found. In Claude, copy the block that starts with COVER ANSWERS."); return false; }
+  if(a.STYLE === 'code'){ say("That's still the questionnaire. Copy Claude's reply instead."); return false; }
+
+  const title = a.TITLE || '';
+  if($('#panel').hidden || (title && title !== $('#title').value.trim())){
+    if(!title){ say('Load the fic first, then paste again.'); return false; }
+    $('#newFic').click();
+    EPUB.file = null; FROMLINK = true;
+    load({title, author:a.AUTHOR || '', fandom:a.FANDOM || '', tags:[], summary:'', link:''});
+  }
+
+  const skipped = [];
+  const norm = t => (t || '').toLowerCase().replace(/[^a-z0-9#]/g, '');
+  // accept the code or the name, with or without anything Claude added after it
+  const find = (obj, val) => {
+    const first = norm((val || '').split(/[=(,]/)[0]);
+    return Object.keys(obj).find(k => norm(k) === first || norm(obj[k].label) === first);
+  };
+  const colour = c => {
+    c = c.trim().toLowerCase().replace(/\.$/, '');
+    if(/^#[0-9a-f]{6}$/.test(c)) return c;
+    c = c.replace('gray', 'grey');
+    return SWATCHES.some(x => x[0] === c) ? c : '';
+  };
+  const colours = val => (val || '').split(',').map(colour).filter(Boolean);
+  const words = val => /^(none|n\/a|nothing|-)?\.?$/i.test((val || '').trim()) ? '' : val.trim();
+
+  const g = norm((a.GENRE || '').split(/[=(,]/)[0]);
+  const genre = GENRES.find(x => norm(x[0]) === g || norm(x[1]) === g);
+  if(genre){ $('#genre').value = genre[0]; applyGenre(); } else skipped.push('genre');
+
+  const style = find(STYLES, a.STYLE);
+  if(style) pickStyle(style, true); else skipped.push('style');
+  const look = find(TITLE_LOOKS, a.TITLE_LOOK);
+  if(look) pickLook(look); else skipped.push('title look');
+
+  const pal = colours(a.PALETTE);
+  pal.filter(c => c[0] === '#').forEach(c => PAL.addHex(c));
+  if(pal.length) PAL.set(pal); else skipped.push('colours');
+  const tc = colours(a.TEXT_COLOUR).slice(0, 1);
+  tc.filter(c => c[0] === '#').forEach(c => TXT.addHex(c));
+  if(tc.length) TXT.set(tc); else skipped.push('text colour');
+
+  $('#object').value = words(a.OBJECT);
+  $('#extra').value = words(a.NOTES);
+  $('#avoid').value = words(a.AVOID);
+  if(/^(yes|no)\b/i.test(a.PEOPLE || '')) $('#faces').checked = /^no/i.test(a.PEOPLE);
+
+  markMoods();
+  build();
+  say('Prompt ready \u2713' + (skipped.length ? " Couldn't read: " + skipped.join(', ') + '.' : ''));
+  $('#prompt').closest('.out').scrollIntoView({behavior:'smooth', block:'start'});
+  return true;
+}
+$('#pasteA').addEventListener('click', async () => {
+  const box = $('#pasteT');
+  let text = '';
+  try{ text = await navigator.clipboard.readText(); }catch(e){}
+  if(text && applyAnswers(text)){ box.hidden = true; return; }
+  box.hidden = false; box.focus();
+  if(!text) $('#pasteNote').textContent = 'Paste into the box.';
+});
+$('#pasteT').addEventListener('input', e => {
+  if(applyAnswers(e.target.value)){ e.target.value = ''; e.target.hidden = true; }
+});
 
 takeFromHash();
 addEventListener('hashchange', takeFromHash);
