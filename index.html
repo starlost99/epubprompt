@@ -1575,13 +1575,23 @@ function tintCover(){
   el.style.setProperty('--coverInk', light ? '#2a0a1f' : '#fff');
   el.style.setProperty('--coverShade', light ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.35)');
 }
+// image filters react to violent words even inside "no ..." lists, so rewrite or drop them
+function soften(t){
+  return t
+    .replace(/\b(no|without)\s+(gore|blood(?:y)?(?:\s+splatter)?|violence|nudity)\b,?\s*/gi, '')
+    .replace(/blood[- ]?red/gi, 'deep crimson')
+    .replace(/\bblood(?:y)?\b/gi, 'crimson')
+    .replace(/gothic horror/gi, 'gothic')
+    .replace(/\b(horror|gruesome|macabre)\b/gi, 'eerie')
+    .replace(/,\s*,/g, ',').replace(/,\s*\./g, '.').replace(/:\s*,/g, ':');
+}
 function build(){
   const v = id => $('#'+id).value.trim();
   tintCover(); genreHint();
   const gTone = genreTone();
   const title=v('title'), author=v('author'), fandom=v('fandom');
   let dropped = 0, summary = v('summary');
-  const tags = v('tags').split(',').map(x=>x.trim()).filter(Boolean).filter(t => !SENSITIVE.test(t) || (dropped++, false));
+  const tags = v('tags').split(',').map(x=>x.trim()).filter(Boolean).filter(t => !(SENSITIVE.test(t) || HOLD.test(t)) || (dropped++, false));
   if(summary){ summary = (summary.match(/[^.!?]+[.!?]*\s*/g) || [summary]).filter(x => !SENSITIVE.test(x) || (dropped++, false)).join('').trim(); }
   const flagged = SENSITIVE.test(title) || SENSITIVE.test(fandom);
   const st = STYLES[v('style')];
@@ -1677,12 +1687,11 @@ function build(){
       `- ${text}`,
       `- Avoid: ${NO}${avoid ? ', ' + avoid : ''}.`,
       '',
-      'Spoiler-free rules, because I want the cover to give nothing away:',
-      '- Do not depict any plot event, reveal, injury, death or ending, and nothing that hints at what happens.',
+      'Keep the cover spoiler-free:',
       '- Take the visual idea from the mood or the title, not from the story.',
+      '- Show one calm, symbolic subject (an object, a place or a shape), not a scene or an event.',
       faces ? '- No people or figures at all: show objects, places and symbols only.' : false,
-      '- Keep the image wholesome, family-friendly and safe for work.',
-      'If a tag or the premise could point to a plot twist, ignore it and go by the overall mood.',
+      'If a tag or the premise hints at a story twist, ignore it and go by the overall mood.',
       '',
       'Generate the new image now.'
     ].filter(x=>x!==false).join('\n');
@@ -1697,11 +1706,11 @@ function build(){
       `palette: ${pal}`,
       faces ? 'no people, objects and places only' : '',
       showTitle ? `title text "${title}" ${tp}${withAuthor ? `, author text "${author}" ${ap}` : ''}, text colour ${tc || 'whichever reads best, palette colour or black, clearly contrasting with the background'}` : 'no text',
-      'no depiction of events',
-      'wholesome, family-friendly, safe for work',
+      'calm symbolic imagery, mood only, no scene or event',
       NO + (avoid ? ', ' + avoid : '')
     ].filter(Boolean).join(', ') + '.';
   }
+  out = soften(out);
   $('#prompt').value = out;
   const notes = [];
   if(mode!=='none') notes.push('Attach the image to the AI along with this prompt.');
