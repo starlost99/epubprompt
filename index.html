@@ -396,6 +396,8 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
           <input type="hidden" id="textColor">
         </div>
       </details>
+      <label class="f">Notes and instructions <small>Optional. Anything else you want the AI to know or do, in your own words.</small>
+        <textarea id="extra" rows="3" placeholder="e.g. keep the middle very empty, soft morning light, make it feel quiet"></textarea></label>
       <label class="f notxt">Avoid <small>Anything you keep getting that you don't want.</small>
         <input type="text" id="avoid" placeholder="e.g. cassette tapes, pink background"></label>
 
@@ -808,6 +810,10 @@ Object.assign(STYLES, {
   datingprofile:{dig:true,label:"Profile card",desc:"a realistic dating-app style profile card filling the frame, rounded corners and soft shadows",comp:"a large blurred abstract warm photo with no face at the top, a name line as the title below it, a few blurred unreadable bio lines, and round pass and heart buttons at the bottom",pal:"blush white card, soft pink and coral photo blur, one red heart button",tp:"bold friendly rounded sans for the name",short:"profile card, blurred warm photo, title as the name, round pass and heart buttons",no:"no real app logos, brands or real dates, no readable words except the title and author, no real people or faces, no phone body or hand, nothing beyond the screen"},
   mappin:{dig:true,label:"Map pin",desc:"a realistic muted map screen filling the frame, one pin dropped",comp:"a clean light map of streets with a park and a river, one red pin standing in the middle, a small shadow beneath it, the title on a floating label under it",pal:"warm light grey streets, soft green park, pale blue water and one red pin",tp:"small clean sans on a white label",short:"light street map, one red pin, title on a small floating label",no:"no real app logos, brands or real dates, no readable words except the title and author, no real people or faces, no phone body or hand, nothing beyond the screen"}
 });
+Object.assign(STYLES, {
+  gaphands:{aes:true,label:"Almost touching",desc:"a quiet editorial close-up photograph of two bare hands reaching toward each other, soft window light, shallow depth of field",comp:"two hands entering from opposite edges at the same height, the fingertips almost meeting in the middle with a thin clear sliver of empty space between them that is the whole point of the image; one hand a little more open than the other, relaxed and hesitant; a plain softly lit backdrop with generous empty space above and below",pal:"warm skin tones against a muted dusty blue or soft grey wall, with one pale strip of light falling through the gap",tp:"small, fine serif low in the empty space below the hands",short:"two hands reaching from opposite edges, fingertips a hair apart, a sliver of light in the gap, quiet and hesitant, plain muted backdrop",no:"no faces, no bodies, no more than two hands, the fingertips must not touch, no rings or jewellery, no hearts, no sparkles, no glow, no clutter, no readable words except the title and author"},
+  gapmugs:{label:"Two mugs, one gap",desc:"flat graphic illustration of two matching mugs on a solid colour field, crisp vector edges, calm and warm",comp:"two mugs standing side by side at the same height with their handles turned toward each other, the two handles almost meeting with a small deliberate gap between them, a thin curl of steam rising from each; everything else is empty flat colour and the gap is the focal point",pal:"one soft background colour, two mugs in warm cream with one muted accent colour, a touch of warmth in the steam",tp:"small, lowercase, evenly spaced sans-serif near the bottom",short:"flat colour field, two mugs side by side with handles reaching toward each other and not quite touching, a little steam, lots of empty space",no:"no people, no hands, no table clutter, no saucers or spoons, the handles must not touch, no gradients, no texture, no borders, no readable words except the title and author"}
+});
 const T = (x,y,c,t='Low Tide',sz=12,a='') => `<text x="${x}" y="${y}" fill="${c}" font-family="Figtree,system-ui,sans-serif" font-weight="600" font-size="${sz}" ${a}>${t}</text>`;
 const R = (c) => `<rect width="104" height="166" fill="${c}"/>`;
 const TS = (x,y,c,t='Low Tide',sz=12,a='') => `<text x="${x}" y="${y}" fill="${c}" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="${sz}" ${a}>${t}</text>`;
@@ -927,6 +933,10 @@ Object.assign(PV, {
   errordialog: R('#cfd6e4')+'<rect x="12" y="46" width="80" height="62" fill="#f1f1f1" stroke="#333"/><rect x="12" y="46" width="80" height="11" fill="#2a5bd7"/><rect x="82" y="49" width="7" height="5" fill="#e6e6e6"/><path d="M24 68 L32 82 H16Z" fill="#f2c200" stroke="#333" stroke-width=".8"/>'+T(40,78,'#111','Low Tide',9)+'<rect x="40" y="82" width="40" height="2" fill="#999"/><rect x="36" y="94" width="32" height="10" fill="#e0e0e0" stroke="#333"/><rect x="45" y="98" width="14" height="2" fill="#555"/>',
   datingprofile: '<defs><clipPath id="cDp"><rect x="10" y="14" width="84" height="136" rx="12"/></clipPath><filter id="fDp" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter></defs>'+R('#fff1f4')+'<rect x="10" y="14" width="84" height="136" rx="12" fill="#fff"/><g clip-path="url(#cDp)"><rect x="10" y="14" width="84" height="90" fill="#f6c0c8"/><g filter="url(#fDp)"><circle cx="40" cy="50" r="22" fill="#ff8a80"/><circle cx="72" cy="78" r="24" fill="#ffd0b0"/></g></g>'+T(18,122,'#222','Low Tide',12)+'<rect x="18" y="130" width="52" height="2.5" rx="1" fill="#ccc"/><rect x="18" y="137" width="38" height="2.5" rx="1" fill="#ccc"/><circle cx="34" cy="155" r="7" fill="#fff" stroke="#bbb"/><circle cx="70" cy="155" r="7" fill="#e5383b"/>',
   mappin: R('#e8e4d8')+'<rect x="6" y="100" width="40" height="30" fill="#cfe3c0"/><path d="M0 60 C30 70 60 40 104 56 V72 C64 56 30 86 0 76Z" fill="#bcd8ea"/><path d="M0 130 L104 100 M30 0 L50 166 M80 0 L70 166 M0 30 L104 38" stroke="#fff" stroke-width="5" fill="none"/><ellipse cx="52" cy="98" rx="9" ry="3" fill="#000" opacity=".2"/><path d="M52 96 C40 78 36 72 36 64 A16 16 0 0 1 68 64 C68 72 64 78 52 96Z" fill="#e5383b"/><circle cx="52" cy="64" r="6" fill="#fff"/><rect x="30" y="106" width="44" height="14" rx="4" fill="#fff"/>'+T(52,116,'#222','Low Tide',8,'text-anchor="middle"')
+});
+Object.assign(PV, {
+  gaphands: R('#9db3c4')+T(8,22,'#1f2a38')+'<rect x="50.5" y="62" width="3" height="40" fill="#fff7e0" opacity=".9"/><rect x="-6" y="70" width="40" height="28" rx="8" fill="#e6b296"/><rect x="26" y="77" width="21" height="9" rx="4.5" fill="#e6b296"/><rect x="24" y="90" width="14" height="8" rx="4" fill="#d9a083"/><rect x="70" y="66" width="40" height="28" rx="8" fill="#edbfa5"/><rect x="57" y="73" width="21" height="9" rx="4.5" fill="#edbfa5"/><rect x="66" y="86" width="14" height="8" rx="4" fill="#dfa88c"/>',
+  gapmugs: R('#f2c9b8')+'<rect x="6" y="88" width="28" height="38" rx="5" fill="#fff4e4"/><rect x="70" y="88" width="28" height="38" rx="5" fill="#fff4e4"/><rect x="70" y="98" width="28" height="6" fill="#e9786a"/><g fill="none" stroke="#fff4e4" stroke-width="5" stroke-linecap="round"><path d="M34 94 H40 Q45 94 45 103 Q45 112 40 112 H34"/><path d="M70 94 H63 Q58 94 58 103 Q58 112 63 112 H70"/></g><g fill="none" stroke="#fff4e4" stroke-width="2" stroke-linecap="round" opacity=".8"><path d="M16 80 q-4 -7 0 -13 t0 -12"/><path d="M26 80 q4 -7 0 -13 t0 -12"/><path d="M80 80 q-4 -7 0 -13 t0 -12"/><path d="M90 80 q4 -7 0 -13 t0 -12"/></g>'+T(8,152,'#7a3b2e','low tide',8)
 });
 const prev = k => `<svg viewBox="0 0 104 166" aria-hidden="true" focusable="false">${PV[k]}</svg>`;
 const E = Object.entries(STYLES);
@@ -1048,6 +1058,10 @@ Object.assign(INFO, {
   errordialog:["Crack, dystopia, tech satire, simulations.", "Dry and deadpan; the tiny OK button is the joke."],
   datingprofile:["Fake dating, modern romance, group-chat comedy.", "Bright, friendly and instantly recognisable."],
   mappin:["Found family, moving away, road trips, small towns.", "Clean and calm, with one red pin to anchor it."]
+});
+Object.assign(INFO, {
+  gaphands:["Slow burns and reunions after years apart, where the distance itself is the plot.","Two hands from opposite edges, fingertips a hair apart. Hands are the hardest thing for AI to draw, so re-roll if the fingers look off."],
+  gapmugs:["Slow burns and reconciliations told in small domestic steps; good for a gap that closes a little each chapter.","Flat and calm, almost funny: two mugs with their handles reaching and not quite meeting. Reads clearly as a thumbnail."]
 });
 // covers live in IndexedDB (localStorage is only ~5 MB and filled up after a few styles); notes/hearts stay in localStorage
 const IDBX = (() => { let db = null;
@@ -1312,6 +1326,9 @@ SUGRULES.push(
   [/fake dating|dating app|online dating|matchmaker|blind date|tinder|bumble/, ['datingprofile','chatthread']],
   [/glitch|bug|error|crash|corporate|satire/, ['errordialog','glitch']],
   [/small town|neighbou?rhood|found family|map|city|moving/, ['mappin']]
+);
+SUGRULES.push(
+  [/years apart|four years|estranged|reconcil|reunite|reunion|distance|the gap|touch-starved|hesitan|slow burn|slowburn|pining/, ['gaphands','gapmugs']]
 );
 const SUGFREQ = {};
 SUGRULES.forEach(([, keys]) => keys.forEach(k => { SUGFREQ[k] = (SUGFREQ[k] || 0) + 1; }));
@@ -1600,6 +1617,7 @@ function build(){
   const faces=$('#faces').checked, showTitle=$('#showTitle').checked, showAuthor=$('#showAuthor').checked, useSum=$('#useSum').checked, askFirst=$('#askFirst').checked;
   const withAuthor = showAuthor && author;
   const obj = v('object'), avoid = v('avoid'), tc = v('textColor');
+  const extra = v('extra').replace(/\s*\n\s*/g, ' ').replace(/[.\s]+$/, '');
   const ask = askFirst && !obj;
   const tcPhrase = tc || (art ? 'choose a colour that contrasts clearly with the area behind it and suits the image' : 'choose whichever colour reads best and suits the design, from the palette or black, so long as it contrasts clearly with the background');
   const objLine = obj ? `- Main object: ${obj}. Make it the single focal point.`
@@ -1624,17 +1642,19 @@ function build(){
         '- Use the attached image as the artwork. Keep it recognisable and don\'t redraw, restyle or replace it. You may crop it, extend its background or edges, or lightly darken or lighten an area behind the text so the lettering is readable.',
         '- Size: portrait, exactly 1600 x 2560 px (5:8 ratio). If the image has a different ratio, don\'t stretch or squash it: crop to the best part, or extend the background naturally.',
         `- Typography: ${aText}`,
+        extra ? `- Extra notes from me: ${extra}.` : false,
         `- Avoid: no borders or frames, no logos or watermarks, no extra decorative elements${avoid ? ', ' + avoid : ''}.`,
         '',
         'Make the image directly and give me just the finished cover.'
-      ].join('\n');
+      ].filter(x=>x!==false).join('\n');
     } else {
       out = [
         'Book cover made from the attached image, use it as the artwork, do not redraw or restyle it',
         'portrait 5:8 (1600x2560), crop or extend the background instead of stretching',
         showTitle ? `title text "${title}" ${tp}${withAuthor ? `, author text "${author}" ${ap}` : ''}, text colour ${tc || 'contrasting clearly with the image'}, easy to read and not covering the main subject, no other text` : 'no text',
+        extra ? `extra notes: ${extra}` : '',
         'no borders or frames, no logos or watermarks' + (avoid ? ', ' + avoid : '')
-      ].join(', ') + '.';
+      ].filter(Boolean).join(', ') + '.';
     }
   } else if(tpl){
     const textRules = showTitle ? [
@@ -1650,9 +1670,10 @@ function build(){
         ...textRules,
         '- Size: portrait, exactly 1600 x 2560 px (5:8 ratio). If the attached image has a different ratio, don\'t stretch or squash it. Extend the background and scenery naturally, or trim empty edges, so everything important stays, and keep the text away from the edges.',
         '- Use only the attached image as reference and ignore any other covers made earlier in this chat.',
+        extra ? `- Extra notes from me: ${extra}.` : false,
         '',
         'Make the image directly and give me just the finished cover.'
-      ].join('\n');
+      ].filter(x=>x!==false).join('\n');
     } else {
       out = [
         'Recreate the attached cover image exactly, same illustration, objects, colours, composition, textures and style, portrait 5:8 (1600x2560)',
@@ -1660,6 +1681,7 @@ function build(){
         showTitle ? `replace the title text with "${title}" in the same lettering style, colour and placement` : 'remove all text',
         showTitle ? (withAuthor ? `replace the author text with "${author}" in the same style and position` : 'remove the author text') : '',
         showTitle ? 'no other text' : '',
+        extra ? `extra notes: ${extra}` : '',
         'no other changes'
       ].filter(Boolean).join(', ') + '.';
     }
@@ -1685,6 +1707,7 @@ function build(){
       gTone ? `- Feel: ${gTone}. Show it through light, colour and composition, never through plot.` : false,
       `- Palette: ${pal}.`,
       `- ${text}`,
+      extra ? `- Extra notes from me: ${extra}.` : false,
       `- Avoid: ${NO}${avoid ? ', ' + avoid : ''}.`,
       '',
       'Keep the cover spoiler-free:',
@@ -1707,6 +1730,7 @@ function build(){
       faces ? 'no people, objects and places only' : '',
       showTitle ? `title text "${title}" ${tp}${withAuthor ? `, author text "${author}" ${ap}` : ''}, text colour ${tc || 'whichever reads best, palette colour or black, clearly contrasting with the background'}` : 'no text',
       'calm symbolic imagery, mood only, no scene or event',
+      extra ? `extra notes: ${extra}` : '',
       NO + (avoid ? ', ' + avoid : '')
     ].filter(Boolean).join(', ') + '.';
   }
@@ -2127,6 +2151,9 @@ Object.entries({
   luggagetag:'adventure reunion coming found', ticketstub:'music nostalgia pining sports', condensation:'hc cosy pining angst', lightleak:'coming nostalgia fluff e2l',
   cctv:'thriller mystery psych', errordialog:'crack dystopia psych scifi', datingprofile:'fake sitcom crack chat', mappin:'found cosy adventure coffee'
 }).forEach(([k, ids]) => ids.split(' ').forEach(id => { const g = GENRES.find(x => x[0] === id); if(!g) throw new Error(id); g[4].push(k); }));
+Object.entries({
+  gaphands:'pining reunion slowburn angst', gapmugs:'pining slowburn hc cosy reunion'
+}).forEach(([k, ids]) => ids.split(' ').forEach(id => { const g = GENRES.find(x => x[0] === id); if(!g) throw new Error(id); g[4].push(k); }));
 const GEN_GROUPS = [...new Set(GENRES.map(g => g[2]))];
 $('#genre').innerHTML = '<option value="">Not sure / skip</option>' +
   GEN_GROUPS.map(gr => '<optgroup label="' + gr + '">' + GENRES.filter(g => g[2] === gr).map(g => '<option value="' + g[0] + '">' + g[1] + '</option>').join('') + '</optgroup>').join('');
@@ -2286,7 +2313,7 @@ $('#newFic').addEventListener('click', () => {
   if(p.dataset.url) URL.revokeObjectURL(p.dataset.url);
   p.removeAttribute('src'); delete p.dataset.url; p.hidden = true;
   $('#coverName').textContent = ''; $('#coverPage').checked = false; syncEpub(); dlMsg('');
-  ['title','author','fandom','tags','summary','object','prompt'].forEach(id => $('#'+id).value = '');
+  ['title','author','fandom','tags','summary','object','extra','prompt'].forEach(id => $('#'+id).value = '');
   $('#useSum').checked = false; $('#askFirst').checked = false; resetGenre();
   document.querySelector('input[name=imgMode][value=none]').checked = true; syncMode();
   $('#note').textContent = ''; setMsg('');
