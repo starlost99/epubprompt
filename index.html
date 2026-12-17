@@ -368,10 +368,10 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
       </details>
 
       <div class="decide noart" id="decide">
-        <div class="dhead"><b>Can't decide?</b><small>Three illustrated ideas from this fic's tags and genre. Tap the one that feels right.</small>
+        <div class="dhead"><b>Can't decide?</b><small>Three ideas from this fic's tags and genre, drawn from every style. Tap the one that feels right.</small>
           <button type="button" id="decideBtn"><span aria-hidden="true">✨</span> Pick for me</button></div>
         <div class="dres" id="decOut" hidden></div>
-        <div class="dbar" id="decBar" hidden><small id="decWhy" role="status" aria-live="polite"></small><button type="button" class="alt" id="decAgain">Three more</button></div>
+        <div class="dbar" id="decBar" hidden><small id="decWhy" role="status" aria-live="polite"></small><button type="button" class="alt" id="decPv" aria-pressed="false"></button><button type="button" class="alt" id="decAgain">Three more</button></div>
       </div>
       <div class="surp gen noart"><label for="genre"><b>Genre</b></label><select id="genre" aria-label="Genre of the fic"></select><small id="genNote" aria-live="polite"></small></div>
       <div class="surp gen noart" id="genHint" hidden><small style="flex:0 0 auto">Looks like:</small><span class="hc"></span></div>
@@ -840,6 +840,9 @@ Object.assign(STYLES, {
 const T = (x,y,c,t='Low Tide',sz=12,a='') => `<text x="${x}" y="${y}" fill="${c}" font-family="Figtree,system-ui,sans-serif" font-weight="600" font-size="${sz}" ${a}>${t}</text>`;
 const R = (c) => `<rect width="104" height="166" fill="${c}"/>`;
 const TS = (x,y,c,t='Low Tide',sz=12,a='') => `<text x="${x}" y="${y}" fill="${c}" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="${sz}" ${a}>${t}</text>`;
+// styles that look best with only some of the chosen colours (how many they use at most)
+const STYLE_MAX = {riso:2, duotone:2, cyanotype:2, halftone:2, sumi:2, linocut:2, woodblock:3, line:2, negative:3, geometric:3, swiss:3, cutshapes:4, flat:4, planes:3, keyhole:2, crimsonmanor:3, foil:2, mourning:3, lightcut:3, doorway:3, dither:2, wireframe:2, glitch:3, pixelart:4, type:3, wavetype:3, concept:3, pattern:3, specimen:3, gradient:3, still:3, midcentury:4, travelposter:4, artnouveau:4};
+const NUMW = ['', 'one', 'two', 'three', 'four'];
 const PV = {
   flat: R('#f2a0c6')+T(8,22,'#1d1b45')+'<circle cx="66" cy="112" r="26" fill="#e0281f"/><circle cx="66" cy="112" r="10" fill="#1d1b45"/><rect x="62" y="78" width="8" height="8" fill="#1d1b45"/>',
   auto: R('#ffe08a')+T(8,22,'#3b2a00')+T(52,122,'#3b2a00','?',84,'text-anchor="middle"'),
@@ -1121,9 +1124,8 @@ let PVMODE = 'claude'; try{ if(localStorage.getItem(PV_KEY) === 'mine') PVMODE =
 // the preview for a style: Claude's sketch, or your own first cover when showing yours (sketch if you have none yet)
 const thumb = k => { const L = (NOTES[k] && NOTES[k].imgs) || []; return PVMODE === 'mine' && L.length ? `<img src="${L[0]}" alt="">` : prev(k); };
 function pvLabel(){
-  const b = $('#pvToggle'); if(!b) return;
-  b.textContent = PVMODE === 'mine' ? '⇄ Previews: my covers' : '⇄ Previews: Claude’s sketches';
-  b.setAttribute('aria-pressed', String(PVMODE === 'mine'));
+  const t = PVMODE === 'mine' ? '⇄ Previews: my covers' : '⇄ Previews: Claude’s sketches';
+  ['#pvToggle', '#decPv'].forEach(id => { const b = $(id); if(!b) return; b.textContent = t; b.setAttribute('aria-pressed', String(PVMODE === 'mine')); });
 }
 function cardInner(k){
   const n = NOTES[k] || {}, c = (n.imgs || []).length;
@@ -1643,7 +1645,9 @@ function build(){
   const flagged = SENSITIVE.test(title) || SENSITIVE.test(fandom);
   const st = STYLES[v('style')];
   const mode = imgMode(), tpl = mode==='recreate', art = mode==='artwork', collage = mode==='moodboard' || mode==='merge', useRef = mode==='inspire' || collage;
-  const pal = v('palette') || (collage ? 'taken from the attached image: its dominant colours, shadows and light, nothing added' : '') || st.pal || 'three colours at most: one solid background colour chosen to suit the mood, one bold main colour and one dark ink colour';
+  let pal = v('palette') || (collage ? 'taken from the attached image: its dominant colours, shadows and light, nothing added' : '') || st.pal || 'three colours at most: one solid background colour chosen to suit the mood, one bold main colour and one dark ink colour';
+  { const cols = v('palette').split(',').map(x => x.trim()).filter(Boolean), cap = STYLE_MAX[v('style')];
+    if(cap && !collage && cols.length > cap) pal += ' (this style works best with fewer colours: use only ' + NUMW[cap] + ' of these, whichever suit it best, and leave the rest out)'; }
   const faces=$('#faces').checked, showTitle=$('#showTitle').checked, showAuthor=$('#showAuthor').checked, useSum=$('#useSum').checked, askFirst=$('#askFirst').checked;
   const withAuthor = showAuthor && author;
   const obj = v('object'), avoid = v('avoid'), tc = v('textColor');
@@ -1981,7 +1985,8 @@ $('#dl').addEventListener('click', async () => {
 // colour swatches: fill a hidden text field with the chosen colour names, so the prompt code is unchanged
 const SWATCHES = [['pink','#ff8fc4'],['hot pink','#ec2f8f'],['red','#d9362b'],['burgundy','#7a1030'],['orange','#ef8a2f'],['peach','#f6b8a0'],['yellow','#f5cf3d'],['gold','#c9a227'],
   ['sage green','#a9bf9a'],['green','#3f9a5a'],['teal','#1f8a8a'],['sky blue','#7fb8e8'],['blue','#2f5de4'],['navy','#1d2b5a'],['lilac','#c9b3ee'],['purple','#7a4fc4'],
-  ['brown','#7a4a2a'],['cream','#f6ecd8'],['grey','#8a8a92'],['black','#141414'],['white','#ffffff']];
+  ['brown','#7a4a2a'],['cream','#f6ecd8'],['grey','#8a8a92'],['black','#141414'],['white','#ffffff'],
+  ['coral','#f26b5b'],['mustard','#d9a21b'],['olive','#7d8a3c'],['mint','#b7e4c7'],['rust','#b5532a'],['charcoal','#3a3a40']];
 function colourPicker(id, max){
   const box = $('#'+id+'Sw'), out = $('#'+id), txt = $('#'+id+'Sel');
   let chosen = [];
@@ -2037,7 +2042,42 @@ const MOODS = [
   {n:'Sea and sky', c:['teal','navy','sky blue','cream','sage green'], k:/\bsea\b|pirate|sailor|lighthouse|mermaid|island|harbou?r|fisherm|boat|\brain(?:y|storm)?\b/},
   {n:'Retro pop', c:['red','yellow','blue','hot pink','black'], k:/retro|\b80s|\b90s|\bpop\b|band|music|musician|rock|concert|idol|dance|roller/},
   {n:'Pastel dream', c:['lilac','pink','sky blue','peach','cream'], k:/pastel|dream|cloud|sleep|bedtime|cuddl|comfort|hurt\/comfort|healing/},
-  {n:'Black, white, one red', c:['black','white','red'], k:/enemies|rivals|tension|obsess|possessive|jealous|forbidden|power|sports|football|hockey/}
+  {n:'Black, white, one red', c:['black','white','red'], k:/enemies|rivals|tension|obsess|possessive|jealous|forbidden|power|sports|football|hockey/},
+  {n:'Midnight library', c:['navy','burgundy','gold','cream','brown'], k:/library|bookshop|scholar|\bink\b|candle|study|academia|manuscript/},
+  {n:'Golden hour', c:['gold','orange','peach','cream','brown'], k:/golden|sunset|sunrise|honey|dusk|warm light|afternoon/},
+  {n:'Lavender haze', c:['lilac','purple','pink','cream','sky blue'], k:/lavender|ethereal|twilight|haze|whisper|gentle/},
+  {n:'Forest green', c:['green','sage green','brown','cream','gold'], k:/forest|woods|nature|hiking|cabin|\btrees?\b|moss|wilderness|treehouse/},
+  {n:'Rainy day', c:['grey','sky blue','navy','cream','teal'], k:/storm|\bfog\b|mist|overcast|umbrella|gloomy|drizzle/},
+  {n:'Candy pop', c:['hot pink','sky blue','yellow','mint','white'], k:/candy|bubblegum|kawaii|carnival|\bfair\b|party|playful|arcade/},
+  {n:'Midsummer night', c:['navy','purple','gold','teal','pink'], k:/midsummer|fireflies|\bstars\b|moonlight|nighttime|starlight|stargaz/},
+  {n:'Rose and ash', c:['burgundy','pink','grey','cream','black'], k:/grief|mourning|funeral|\broses?\b|melanchol|keepsake|memorial|widow/},
+  {n:'Peaches and cream', c:['peach','cream','coral','sage green','white'], k:/peach|cottagecore|brunch|sunday|\btea\b|dessert|breakfast/},
+  {n:'Coastal', c:['sky blue','white','navy','cream','coral'], k:/seaside|coast|sailing|nautical|boardwalk|seagull|summer house|lake house/},
+  {n:'Desert dusk', c:['rust','peach','mustard','brown','lilac'], k:/desert|western|cowboy|canyon|\bdust\b|southwest|ranch|cactus/},
+  {n:'Mint and cherry', c:['mint','red','cream','white','pink'], k:/diner|cherry|\b50s|\bsoda\b|ice cream|milkshake|sundae|jukebox/},
+  {n:'Emerald and gold', c:['green','gold','black','cream','burgundy'], k:/royal|regency|\bcourt\b|noble|\bprince|\bking\b|\bqueen\b|aristocra|ballroom|victorian|\bduke|\blord\b/},
+  {n:'Cobalt and cream', c:['blue','cream','white','sky blue','navy'], k:/porcelain|\bchina\b|delft|pottery|ceramic|tile/},
+  {n:'Blush and gold', c:['pink','gold','cream','peach','white'], k:/engagement|proposal|elegant|gala|\bsoir|champagne|anniversary/},
+  {n:'Ink and ember', c:['black','charcoal','orange','red','cream'], k:/\bfire\b|\bash\b|ember|\bburn|\bwar\b|battle|phoenix|arson|smoke/},
+  {n:'Ocean deep', c:['navy','teal','blue','mint','black'], k:/deep sea|underwater|diver|siren|merman|abyss|kraken|submarine/},
+  {n:'Arctic', c:['white','sky blue','grey','navy','lilac'], k:/\bice\b|arctic|frozen|snowstorm|\bcold\b|polar|frost|glacier/},
+  {n:'Berry wine', c:['burgundy','purple','pink','black','gold'], k:/\bwine\b|vineyard|berry|berries|gothic|dark romance|decaden|velvet/},
+  {n:'Sunflower field', c:['yellow','green','brown','cream','sky blue'], k:/sunflower|meadow|country|rural|small town|countryside|barn/},
+  {n:'Neon night', c:['black','hot pink','teal','purple','blue'], k:/neon|cyber|\bclub\b|city night|synth|vapor|retrowave|rooftop|nightlife/},
+  {n:'Cocoa and cream', c:['brown','cream','peach','rust','gold'], k:/cocoa|chocolate|coffee|latte|cinnamon|mocha|espresso|barista/},
+  {n:'Olive and rust', c:['olive','rust','cream','mustard','brown'], k:/vintage|thrift|\b70s|seventies|boho|record shop|hippie|vinyl|flea market/},
+  {n:'Mono and gold', c:['charcoal','grey','white','gold','black'], k:/art deco|gatsby|\b20s\b|1920|jazz|speakeasy|monochrome|flapper/},
+  {n:'Opal', c:['mint','lilac','sky blue','pink','cream'], k:/mermaid|opal|iridescent|pearl|unicorn|holographic|shimmer/},
+  {n:'Mustard and teal', c:['mustard','teal','cream','rust','navy'], k:/vintage car|mid-century|camper|van life|polaroid|film photo|roadside/},
+  {n:'Cherry blossom', c:['pink','white','sage green','peach','grey'], k:/cherry blossom|sakura|japan|hanami|tokyo|kyoto|petals/},
+  {n:'Storm and gold', c:['charcoal','navy','gold','grey','cream'], k:/thunder|lightning|storm|hero|stormy|tempest|warrior/},
+  {n:'Pumpkin patch', c:['orange','olive','brown','cream','mustard'], k:/pumpkin|scarecrow|hayride|cider|orchard|apple|sweater weather/},
+  {n:'Sapphire sky', c:['navy','blue','sky blue','white','gold'], k:/sapphire|knight|sword|\bsky\b|flight|pilot|airplane|aviat|wings/},
+  {n:'Strawberry milk', c:['pink','white','red','cream','peach'], k:/strawberr|\bmilk\b|baking|sweets|\bcake\b|cupcake|pastry/},
+  {n:'Bruised sky', c:['purple','navy','orange','pink','grey'], k:/bruis|aftermath|\bdawn\b|reconcil|second chance|picking up the pieces/},
+  {n:'Monochrome blue', c:['navy','blue','sky blue','white'], k:/\bblue\b|lonely|loneliness|tears|isolat|melancholy/},
+  {n:'Black and gold', c:['black','gold','cream'], k:/crown|luxury|kingdom|wealth|heir|empire|billionaire/},
+  {n:'Red and cream', c:['red','cream','black'], k:/lipstick|passion|\bheart\b|valentine|scarlet|cherries|ruby/}
 ];
 const hexOf = n => /^#[0-9a-f]{6}$/i.test(n) ? n : (SWATCHES.find(x => x[0] === n) || [0,'#888'])[1];
 const moodBox = $('#moodChips');
@@ -2191,7 +2231,8 @@ $('#genre').innerHTML = '<option value="">Not sure / skip</option>' +
 $('#styleMenu').insertAdjacentHTML('afterbegin', grp('Fits this genre', [], true, 'genSec'));
 $('#styleMenu').insertAdjacentHTML('afterbegin', '<div class="pvmode"><button type="button" class="chip" id="pvToggle" aria-pressed="false"></button><small>Styles without a cover of yours keep the sketch.</small></div>');
 pvLabel();
-$('#pvToggle').addEventListener('click', e => { e.stopPropagation(); PVMODE = PVMODE === 'mine' ? 'claude' : 'mine'; try{ localStorage.setItem(PV_KEY, PVMODE); }catch(err){} pvLabel(); refreshCards(); });
+function togglePv(){ PVMODE = PVMODE === 'mine' ? 'claude' : 'mine'; try{ localStorage.setItem(PV_KEY, PVMODE); }catch(err){} pvLabel(); refreshCards(); drawConcepts(); }
+$('#pvToggle').addEventListener('click', e => { e.stopPropagation(); togglePv(); });
 function genreObj(){ const el = $('#genre'); return el ? (GENRES.find(g => g[0] === el.value) || null) : null; }
 function genreTone(){ try{ const g = genreObj(); return g ? g[6] : ''; }catch(e){ return ''; } }
 function genreMoodIdx(){ try{ const g = genreObj(); return g ? g[5].map(n => MOODS.findIndex(m => m.n === n)).filter(i => i >= 0) : []; }catch(e){ return []; } }
@@ -2507,39 +2548,62 @@ function decidePool(){
   GENERIC_MOTIFS.forEach(m => { const [o, w] = m.split('|'); add(o, 'No clear genre yet, so a safe, flexible choice: ' + w + '.', null, 'generic'); });
   return {pool, gens};
 }
-const ILLUS = ['gouache','line','impressionist','dreamsky','flat','midcentury','planes','gradient','sumi','riso','travelposter','landscape'];
+// photo-looking styles stay in the mix but come last, so illustrated ones lead
+const PHOTO = new Set(['sunlit','cinematic','macro','flatlay','nightwindow','condensation','lightleak','spirit','polaroid','cctv','viewfinder','videocall','gaphands','gapmugs']);
 let CONCEPTS = [];
+// a style that uses only some colours keeps the first one plus the ones that contrast with it most
+function subsetCols(st, cols){
+  const cap = STYLE_MAX[st];
+  if(!cap || cols.length <= cap) return cols;
+  const base = lumOf(hexOf(cols[0])), keep = new Set([0]);
+  cols.map((c, i) => [i, Math.abs(lumOf(hexOf(c)) - base)]).filter(x => x[0]).sort((a, b) => b[1] - a[1]).slice(0, cap - 1).forEach(x => keep.add(x[0]));
+  return cols.filter((c, i) => keep.has(i));
+}
 function decideRun(){
   const {pool} = decidePool(), usedSt = new Set(), usedMd = new Set();
   CONCEPTS = [0,1,2].map(j => {
     const n = DEC.n * 3 + j, p = pool[n % pool.length], g = p.g;
-    const fits = (g ? g[4] : GENERIC_STYLES).filter(k => ILLUS.includes(k) && STYLES[k]);
-    const styles = [...fits, ...ILLUS.filter(k => STYLES[k] && !fits.includes(k))];
-    const free = styles.filter(k => !usedSt.has(k)), near = free.filter(k => fits.includes(k));
-    const st = near.length ? near[DEC.n % near.length] : free[DEC.n % free.length];
+    const all = Object.keys(STYLES).filter(k => !STYLES[k].auto);
+    const fits = (g ? g[4] : GENERIC_STYLES).filter(k => STYLES[k] && !STYLES[k].auto);
+    const own = k => PVMODE === 'mine' && NOTES[k] && NOTES[k].imgs && NOTES[k].imgs.length;
+    const lead = k => !PHOTO.has(k) || own(k);
+    const ok = k => !usedSt.has(k);
+    const pools = [fits.filter(k => ok(k) && lead(k)), fits.filter(ok), all.filter(k => ok(k) && lead(k)), all.filter(ok)];
+    const pool = pools.find(x => x.length), mine = pool.filter(own);
+    const pick = PVMODE === 'mine' && mine.length ? mine : pool;
+    const st = pick[n % pick.length];
     const names = g ? g[5] : ['Soft romance'];
-    const moods = [...names.map(x => MOODS.find(m => m.n === x)).filter(Boolean), ...MOODS];
-    const md = moods.filter(m => !usedMd.has(m.n))[0];
+    const text = ['title','tags'].map(id => ($('#'+id).value || '').toLowerCase()).join(' ');
+    const hit = MOODS.map(m => [m, sugHits(m.k, text)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    const moods = [...new Set([...names.map(x => MOODS.find(m => m.n === x)).filter(Boolean), ...hit, ...MOODS])].filter(m => !usedMd.has(m.n));
+    const md = moods[DEC.n % Math.min(moods.length, 8)];
     usedSt.add(st); usedMd.add(md.n);
-    return {p, st, md};
+    return {p, st, md, cols: subsetCols(st, md.c)};
   });
-  $('#decOut').innerHTML = CONCEPTS.map(({p, st, md}, i) =>
-    '<button type="button" class="concept" data-i="' + i + '" aria-pressed="false">' + thumb(st) +
-    '<span class="dots" aria-label="' + esc(md.n) + ' colours">' + md.c.map(c => '<i style="background:' + hexOf(c) + '"></i>').join('') + '</span>' +
-    '<b>' + esc(p.obj.charAt(0).toUpperCase() + p.obj.slice(1)) + '</b><small>' + esc(STYLES[st].label) + '</small></button>').join('');
+  CONCEPTS.sel = -1;
+  drawConcepts();
   $('#decWhy').textContent = '';
   $('#decOut').hidden = $('#decBar').hidden = false;
 }
+function drawConcepts(){
+  if(!CONCEPTS.length) return;
+  $('#decOut').innerHTML = CONCEPTS.map(({p, st, md, cols}, i) =>
+    '<button type="button" class="concept" data-i="' + i + '" aria-pressed="' + (CONCEPTS.sel === i) + '">' + thumb(st) +
+    '<span class="dots" aria-label="' + esc(md.n) + ' colours">' + cols.map(c => '<i style="background:' + hexOf(c) + '"></i>').join('') + '</span>' +
+    '<b>' + esc(p.obj.charAt(0).toUpperCase() + p.obj.slice(1)) + '</b><small>' + esc(STYLES[st].label) + '</small></button>').join('');
+}
 $('#decOut').addEventListener('click', e => {
   const b = e.target.closest('.concept'); if(!b) return;
-  const {p, st, md} = CONCEPTS[b.dataset.i];
+  const {p, st, md, cols} = CONCEPTS[b.dataset.i];
   pickStyle(st, true);
   $('#object').value = p.obj;
-  PAL.set(md.c); markMoods();
+  PAL.set(cols); markMoods();
   build();
+  CONCEPTS.sel = +b.dataset.i;
   document.querySelectorAll('.concept').forEach(c => c.setAttribute('aria-pressed', String(c === b)));
   $('#decWhy').textContent = 'Added to your prompt. ' + p.why;
 });
+$('#decPv').addEventListener('click', togglePv);
 $('#decideBtn').addEventListener('click', () => { DEC.n = 0; decideRun(); });
 $('#decAgain').addEventListener('click', () => { DEC.n++; decideRun(); });
 
