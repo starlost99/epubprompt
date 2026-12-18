@@ -368,6 +368,16 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
         <small id="bmOrigin"></small>
       </div>
     </details>
+    <details class="pk bm" id="cl">
+      <summary><span>Paste a design from Claude</span></summary>
+      <div class="pkBody">
+        <small>Give Claude the fic's PDF plus the shortcut prompt, then paste the JSON it sends back. It fills in the fic details, style, colours and lettering.</small>
+        <textarea id="clIn" rows="5" placeholder='{"style": "...", "palette": ["#..."], ...}' aria-label="JSON from Claude" spellcheck="false"></textarea>
+        <button type="button" class="chip" id="clGo">Apply</button>
+        <button type="button" class="chip" id="clCopy">Copy the prompt for Claude</button>
+        <small id="clMsg" aria-live="polite"></small>
+      </div>
+    </details>
     </div>
 
     <ol class="how" id="how">
@@ -2780,6 +2790,108 @@ menuSync();
 
 takeFromHash();
 addEventListener('hashchange', takeFromHash);
+
+// ---- apply a cover design chosen by Claude (from a fic PDF) ----
+// JSON: {title, author, fandom, tags[], summary, style, custom{label,desc,comp,pal,tp,short,no}, palette[], titleLook, object, extra, avoid, why}
+// Paste it into the box, or open this page with #cover=<url-encoded JSON>.
+function applyClaude(d){
+  if(!d || typeof d !== 'object') throw new Error('that is not a JSON object');
+  const s = (v, n) => typeof v === 'string' ? v.trim().slice(0, n || 400) : '';
+  if(s(d.title) && !EPUB.file){
+    EPUB.file = null; FROMLINK = true;
+    load({link:'', title:s(d.title,200), author:s(d.author,200), fandom:s(d.fandom,300), summary:s(d.summary,1500),
+      tags:(Array.isArray(d.tags) ? d.tags : []).map(x => s(x,60)).filter(Boolean).slice(0,40)});
+  } else if($('#panel').hidden){
+    throw new Error('there is no title in it, and no fic is loaded yet');
+  }
+  let k = s(d.style, 40);
+  const c = d.custom && typeof d.custom === 'object' ? d.custom : null;
+  if(c && (k === 'custom' || !STYLES[k])){
+    const f = n => s(c[n], 600);
+    if(!f('desc') || !f('comp')) throw new Error('the custom style needs at least "desc" and "comp"');
+    const o = {art:true, label:f('label') || 'Claude\u2019s own style', desc:f('desc'), comp:f('comp'), short:f('short') || f('desc')};
+    ['pal','tp','no'].forEach(n => { if(f(n)) o[n] = f(n); });
+    STYLES.claude_custom = o;
+    PV.claude_custom = '<rect width="104" height="166" fill="#2b2540"/><circle cx="52" cy="70" r="26" fill="none" stroke="#f4d58d" stroke-width="3" stroke-dasharray="5 4"/><path d="M52 52 L56 64 L68 66 L59 74 L62 87 L52 80 L42 87 L45 74 L36 66 L48 64Z" fill="#f4d58d"/>';
+    k = 'claude_custom';
+  }
+  if(!STYLES[k]) k = 'auto';
+  pickStyle(k, true);
+  pickLook(TITLE_LOOKS[s(d.titleLook, 30)] ? s(d.titleLook, 30) : 'auto');
+  $('#object').value = s(d.object, 200); $('#extra').value = s(d.extra, 600); $('#avoid').value = s(d.avoid, 300);
+  const cols = (Array.isArray(d.palette) ? d.palette : []).map(x => s(x, 9).toLowerCase()).filter(x => /^#[0-9a-f]{6}$/.test(x)).slice(0, 5);
+  cols.forEach(h => PAL.addHex(h));
+  if(cols.length){ PAL.set(cols); try{ markMoods(); }catch(e){} } else build();
+  return {style: STYLES[k].label, why: s(d.why, 400)};
+}
+function runClaudeText(text){
+  const a = text.indexOf('{'), b = text.lastIndexOf('}');
+  if(a < 0 || b < a) throw new Error('I could not find any JSON in that');
+  return applyClaude(JSON.parse(text.slice(a, b + 1)));
+}
+$('#clGo').addEventListener('click', () => {
+  const m = $('#clMsg');
+  try{
+    const r = runClaudeText($('#clIn').value);
+    m.textContent = 'Applied: ' + r.style + (r.why ? '. ' + r.why : '');
+    $('#prompt').scrollIntoView({behavior:'smooth', block:'center'});
+  }catch(err){ m.textContent = "Couldn't use that: " + err.message; }
+});
+function takeCoverHash(){
+  const m = location.hash.match(/^#cover=(.*)$/);
+  if(!m) return;
+  try{
+    runClaudeText(decodeURIComponent(m[1]));
+    setMsg('');
+    history.replaceState(null, '', location.pathname + location.search);
+    requestAnimationFrame(() => $('#prompt').scrollIntoView({behavior:'smooth', block:'center'}));
+  }catch(err){ setMsg("Couldn't read the design from the link: " + err.message, true); }
+}
+takeCoverHash();
+addEventListener('hashchange', takeCoverHash);
+
+// the prompt to give Claude along with a fic's PDF; built from this page's own styles so it never goes out of date
+function claudePrompt(){
+  const keys = Object.keys(STYLES).filter(k => !STYLES[k].auto && k !== 'claude_custom');
+  const styleList = keys.map(k => k + ' = ' + STYLES[k].label + ': ' + (STYLES[k].desc || '').replace(/\s+/g, ' ').slice(0, 90)).join('\n');
+  const looks = Object.keys(TITLE_LOOKS).filter(k => !TITLE_LOOKS[k].auto).map(k => k + ' = ' + TITLE_LOOKS[k].label).join('; ');
+  const ex = STYLES.gapmugs, exo = {label:ex.label, desc:ex.desc, comp:ex.comp, pal:ex.pal, tp:ex.tp, short:ex.short, no:ex.no};
+  return [
+    "I've attached the PDF of a fanfiction. I want a book cover for it. Read it properly (the first page usually lists the title, author, fandom, tags and summary) and get a feel for its tone, setting, recurring images and emotional shape.",
+    "",
+    "Then choose how it should look, and reply with ONE JSON object and nothing else: no explanation, no code fences.",
+    "",
+    "How to choose:",
+    "- Take the idea from the mood, the setting or one quiet symbol in the story, never from a plot event. No spoilers: no twists, deaths, endings or explicit content.",
+    "- No people or faces. One calm focal object, place or shape, uncluttered, with room for the title.",
+    "- Pick the ONE style from the list below that fits best. If none of them clearly fits, invent a new style instead (set \"style\" to \"custom\" and fill in \"custom\"). Invent when the story has a distinctive central image or conceit that a ready-made style would flatten. Otherwise use a listed one.",
+    "- The object should be the least obvious thing that still fits the title and mood.",
+    "",
+    "JSON fields:",
+    '"title", "author", "fandom": as on the first page.',
+    '"tags": up to 15 of the author\'s freeform tags that hint at mood (skip anything explicit or spoilery).',
+    '"summary": the summary, shortened to two sentences at most.',
+    '"style": a key from the list, or "custom".',
+    '"custom": only when style is "custom". An object with "label" (2-4 words), "desc" (the visual style in one phrase), "comp" (the concrete composition with one focal point and lots of empty space), "pal" (the colours in words), "tp" (how the title is lettered and where), "short" (the whole idea in under 30 words), "no" (what to avoid, always including no people). Write it in the same way as this example:',
+    JSON.stringify(exo),
+    '"palette": 3 to 5 hex colours, like ["#2f4858", "#e9a23b"].',
+    '"titleLook": one of: ' + looks + '.',
+    '"object": the single focal object or scene, in a few words.',
+    '"extra": one sentence of extra direction (light, mood, how empty it should be).',
+    '"avoid": a few things to keep out of the picture.',
+    '"why": one sentence on why this style fits this fic.',
+    "",
+    "Styles to choose from (key = name: what it looks like):",
+    styleList,
+    "",
+    "Title looks are the lettering and are chosen separately from the style."
+  ].join('\n');
+}
+$('#clCopy').addEventListener('click', async () => {
+  const ok = await copyText(claudePrompt()), b = $('#clCopy');
+  b.textContent = ok ? 'Copied \u2713' : "Couldn't copy";
+  setTimeout(() => b.textContent = 'Copy the prompt for Claude', 2500);
+});
 </script>
 </body>
 </html>
