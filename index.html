@@ -140,14 +140,6 @@ button:active{transform:translateY(1px)}
 .card img{display:block;width:100%;aspect-ratio:5/8;object-fit:cover;border-radius:4px;box-shadow:0 8px 16px -10px var(--shadow)}
 .card .bd{position:absolute;top:.15rem;right:.15rem;font-style:normal;font-size:.75rem;line-height:1;padding:.18rem .3rem;border-radius:999px;background:var(--field);box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .card .bd.st{left:.15rem;right:auto;color:#b8860b}
-/* style menu: category tabs + search */
-.mtabs{display:grid;gap:.5rem;margin:0 0 .8rem}
-.mtabs input,.mtabs select{width:100%}
-.menu.tabbed .sec>summary{display:none}
-.menu.tabbed .cards{margin-top:0}
-.sec.tabOff,.card.qOff{display:none}
-.menu .mnone{margin:.6rem 0;color:var(--muted);font-size:.9rem}
-@media (max-width:560px){.menu .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}}
 .sec[hidden]{display:none}
 .styleinfo{margin:.2rem 0 1rem;padding:.85rem 1rem;border-radius:14px;background:var(--field);border:1px solid var(--line);display:grid;gap:.6rem;font-size:.92rem}
 .styleinfo p{margin:0}
@@ -279,17 +271,42 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
 .decide .dhead{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:space-between}
 .decide .dhead b{font:700 .95rem Unbounded,system-ui,sans-serif;letter-spacing:-.01em}
 .decide .dhead small{color:var(--muted);flex:1 1 14rem}
-.decide .dres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
-.decide .dres[hidden],.decide .dbar[hidden]{display:none}
-.decide .concept{display:flex;flex-direction:column;align-items:stretch;gap:.35rem;padding:.4rem;border-radius:10px;background:none;color:inherit;border:2px solid transparent;box-shadow:none;font:inherit;font-size:.8rem;line-height:1.3;text-align:left}
-.decide .concept[aria-pressed=true]{border-color:var(--btn2)}
-.decide .concept svg,.decide .concept img{display:block;width:100%;aspect-ratio:5/8;object-fit:cover;border-radius:4px}
-.decide .concept small{color:var(--muted)}
-.decide .concept .dots{display:flex;gap:3px}
-.decide .concept .dots i{width:.7rem;height:.7rem;border-radius:50%;border:1px solid var(--line)}
-.decide .dbar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between}
+.decide .dres{display:grid;gap:.7rem}
+.decide .dres[hidden]{display:none}
+.decide .dhint{width:100%;font:inherit;font-size:.88rem;padding:.3rem .1rem;border:0;border-bottom:1px dashed var(--edge);border-radius:0;background:transparent;color:var(--ink)}
+.decide .dhint::placeholder{color:var(--muted);opacity:.7}
+.decide .dhint:focus{border-bottom-color:var(--btn2)}
+.decide .dcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+.decide .dcw{position:relative;display:grid}
+.decide .dcard{display:grid;align-content:start;gap:.3rem;width:100%;text-align:left;padding:.6rem;border-radius:14px;
+  font-weight:400;font-size:.85rem;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);box-shadow:none}
+.decide .dcard:hover{transform:none;border-color:var(--btn2)}
+.decide .dcard[aria-pressed=true]{border-color:var(--btn2);background:color-mix(in srgb,var(--btn1) 14%,transparent)}
+.decide .dthumb{display:block;width:54px}
+.decide .dthumb svg,.decide .dthumb img{display:block;width:100%;aspect-ratio:5/8;object-fit:cover;border-radius:4px;box-shadow:0 8px 16px -10px var(--shadow)}
+.decide .dvibe{font-size:.66rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--btn2)}
+.decide .dobj{font-weight:700;line-height:1.25}
+.decide .dsty{color:var(--muted);font-size:.8rem}
+.decide .ddots{display:flex;padding-left:.25rem}
+.decide .ddots i{width:.8rem;height:.8rem;border-radius:50%;margin-left:-.25rem;box-shadow:0 0 0 1.5px var(--field),inset 0 0 0 1px rgba(0,0,0,.18)}
+.decide .dwhy{color:var(--muted);font-size:.78rem;line-height:1.35;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.decide .dre{position:absolute;top:.35rem;right:.35rem;width:2rem;height:2rem;padding:0;display:grid;place-items:center;font-size:1rem;line-height:1;
+  color:var(--ink);background:var(--field);box-shadow:inset 0 0 0 1px var(--line)}
+.decide .dre:hover{background:var(--panel)}
+.decide .dbar{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center}
 .decide .dbar button{padding:.45rem 1rem;font-size:.88rem}
-.decide .dbar small{color:var(--muted);flex:1 1 12rem}
+.decide .dsw{display:inline-flex;gap:.45rem;align-items:center;font-size:.85rem;color:var(--muted)}
+.decide #decNote{color:var(--muted)}
+.decide #decNote:empty{display:none}
+.decide #decGo{justify-self:start;padding:.4rem .9rem;font-size:.85rem}
+.decide #decGo[hidden]{display:none}
+.ask{display:grid;gap:.35rem;margin:0 0 1.2rem}
+.ask button{width:100%}
+.ask small,.paste small{color:var(--muted)}
+.paste{display:grid;gap:.35rem;margin-top:1rem}
+.paste button{width:100%}
+.paste textarea[hidden]{display:none}
+.ask .paste{margin-top:.5rem}
 </style>
 </head>
 <body>
@@ -304,6 +321,11 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
       <span class="t" id="slotT">Drop an .epub here</span>
       <span class="s" id="slotS">or tap to choose one</span>
     </label>
+    <div class="paste" id="pasteBox">
+      <button type="button" id="pasteA">Paste Claude's ideas</button>
+      <textarea id="pasteT" rows="4" hidden aria-label="Paste Claude's ideas here" placeholder="Paste Claude's ideas here"></textarea>
+      <small id="pasteNote" role="status" aria-live="polite"></small>
+    </div>
     <details class="pk bm" id="bm">
       <summary><span>Open from AO3 with a bookmark</span></summary>
       <div class="pkBody">
@@ -355,6 +377,23 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
 
     <section class="panel" id="panel" hidden aria-label="Prompt settings">
       <p class="hint">Check what was read from the file and cut anything you don't want the AI to see. The prompt updates as you type.</p>
+      <div class="ask">
+        <button type="button" id="copyQ">Ask Claude for 4 ideas</button>
+        <small id="qNote" role="status" aria-live="polite">Copies a short prompt and opens Claude. Add the fic's epub or link there, then paste its ideas back here.</small>
+      </div>
+      <div class="decide noart" id="decide">
+        <div class="dhead"><b>Pick for me</b><small>Four ideas at a time from this fic's tags, title and summary, cute and illustrated. Tap one to load it. Nothing from the plot.</small></div>
+        <input type="text" id="decHint" class="dhint" placeholder="A hint, if you like: cosy bakery, rainy rooftop…" aria-label="Optional hint to steer the ideas" maxlength="80" autocomplete="off">
+        <div class="dres" id="decOut" hidden>
+          <div class="dcards" id="decCards"></div>
+          <div class="dbar">
+            <button type="button" class="alt" id="decAgain"><span aria-hidden="true">✨</span> Show new ideas</button>
+            <label class="dsw"><input type="checkbox" id="decMore"> Include moodier and photo styles</label>
+          </div>
+          <small id="decNote" role="status" aria-live="polite"></small>
+          <button type="button" class="alt" id="decGo" hidden>See the prompt ↓</button>
+        </div>
+      </div>
       <div class="row">
         <label class="f">Title <input type="text" id="title"></label>
         <label class="f">Author <input type="text" id="author"></label>
@@ -377,12 +416,6 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
         </div>
       </details>
 
-      <div class="decide noart" id="decide">
-        <div class="dhead"><b>Can't decide?</b><small>Three ideas from this fic's tags and genre, drawn from every style. Tap the one that feels right.</small>
-          <button type="button" id="decideBtn"><span aria-hidden="true">✨</span> Pick for me</button></div>
-        <div class="dres" id="decOut" hidden></div>
-        <div class="dbar" id="decBar" hidden><small id="decWhy" role="status" aria-live="polite"></small><button type="button" class="alt" id="decPv" aria-pressed="false"></button><button type="button" class="alt" id="decAgain">Three more</button></div>
-      </div>
       <div class="surp gen noart"><label for="genre"><b>Genre</b></label><select id="genre" aria-label="Genre of the fic"></select><small id="genNote" aria-live="polite"></small></div>
       <div class="surp gen noart" id="genHint" hidden><small style="flex:0 0 auto">Looks like:</small><span class="hc"></span></div>
       <div class="row">
@@ -1128,6 +1161,7 @@ const saveNotes = () => {
   try{ localStorage.setItem(NOTES_KEY, JSON.stringify(NOTES)); return true; }catch(e){ return false; }
 };
 if(migrated) saveNotes();
+const PHOTOISH = ['still','sunlit','macro','flatlay','cinematic','nightwindow','kintsugi','fluted','prism','polaroid','lightleak','condensation','cctv','gaphands','pressed','quilt','evidence','exhibit','receipt','flyer','xray','spirit','neonrain','todo','stickies','luggagetag','diary','shadowbox','landscape','chiaroscuro','surreal','collage'];
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let SUG = [];
 const PV_KEY = 'coverPromptPreviewMode';
@@ -1135,8 +1169,9 @@ let PVMODE = 'claude'; try{ if(localStorage.getItem(PV_KEY) === 'mine') PVMODE =
 // the preview for a style: Claude's sketch, or your own first cover when showing yours (sketch if you have none yet)
 const thumb = k => { const L = (NOTES[k] && NOTES[k].imgs) || []; return PVMODE === 'mine' && L.length ? `<img src="${L[0]}" alt="">` : prev(k); };
 function pvLabel(){
-  const t = PVMODE === 'mine' ? '⇄ Previews: my covers' : '⇄ Previews: Claude’s sketches';
-  ['#pvToggle', '#decPv'].forEach(id => { const b = $(id); if(!b) return; b.textContent = t; b.setAttribute('aria-pressed', String(PVMODE === 'mine')); });
+  const b = $('#pvToggle'); if(!b) return;
+  b.textContent = PVMODE === 'mine' ? '⇄ Previews: my covers' : '⇄ Previews: Claude’s sketches';
+  b.setAttribute('aria-pressed', String(PVMODE === 'mine'));
 }
 function cardInner(k){
   const n = NOTES[k] || {}, c = (n.imgs || []).length;
@@ -1607,6 +1642,7 @@ const ao3Link = id => 'https://archiveofourown.org/works/' + id;
 let LINK = '';
 function load(b){
   LINK = b.link || '';
+  $('#qNote').textContent = "Paste it into Claude with the fic's epub" + (LINK ? ' (the AO3 link is already in it).' : ' or link.');
   const keep = [], drop = [];
   b.tags.forEach(t => (HOLD.test(t) || SENSITIVE.test(t) || t.length>45 ? drop : keep).push(t));
   held = drop.length;
@@ -1616,8 +1652,10 @@ function load(b){
   $('#slotS').textContent = b.author || 'Choose another file';
   $('#drop').classList.add('filled');
   $('#panel').hidden = false;
+  $('.ask').appendChild($('#pasteBox'));
   syncEpub();
   build();
+  deckRun();
 }
 
 // Live cover tint: the cover tile on the left takes on the colours you pick
@@ -1669,6 +1707,7 @@ function build(){
     : ask ? '- Main object: the one I pick from your ideas.'
     : '- Main object: you choose. Brainstorm a few candidates tied to the title and mood, then pick the least obvious one that still fits.';
   const NO = collage ? 'no collage, no grid, no panels, no tile edges, no borders or frames, no underlines or decorative lines, no stars, sparkles or glitter, no busy background' : st.no ? st.no : 'no crumpled paper or paper texture, no film grain or noise overlay, no underlines or decorative lines, no stars, sparkles or glitter, no borders or frames, no glow, no vignette, no busy background, no clutter';
+  const antiPhoto = !collage && !tpl && !art && !st.dig && !st.wit && !st.page && !PHOTOISH.includes(v('style'));
   const look = v('titleLook') || 'auto', TL = TITLE_LOOKS[look] || TITLE_LOOKS.auto, sty = art ? {} : st;
   const tp = look==='auto' ? (sty.tp || TL.tp) : TL.tp;
   const ap = look==='auto' ? (sty.ap || (sty.tp ? 'small at the bottom left in the same typeface' : TL.ap)) : TL.ap;
@@ -1734,7 +1773,7 @@ function build(){
     out = [
       ask ? 'Before you make anything, suggest 6 different ideas for the main object, one short line each. Make them different in kind and tied to the title and mood. Then wait for me to pick one. Once I pick, make the cover from the brief below.' : false,
       ask ? '' : false,
-      'Please generate a brand new image from scratch: a book cover for a fanfiction I\'m reading. Create it directly, portrait, exactly 1600 x 2560 px (5:8 ratio). If you can\'t hit that size exactly, keep the 5:8 ratio.',
+      'Please generate a brand new image from scratch: a book cover for a fanfiction I\'m reading. Create it directly, portrait, exactly 1600 x 2560 px (5:8 ratio). If you can\'t hit that size exactly, keep the 5:8 ratio. Make it flat front-cover artwork only: no photo of a book, no 3D mockup, no spine, no table or scene around it.' + (antiPhoto ? ' It should look illustrated or designed, not like a photograph or a 3D render.' : ''),
       collage ? 'The attached image is a collage used only as a mood reference (see below). The cover itself must be one single new picture.' : useRef ? 'The attached image is only a style reference (see below). The cover itself is a new picture.' : false,
       '',
       `Title: "${title}"` + (author ? ` by ${author}` : ''),
@@ -1749,7 +1788,7 @@ function build(){
       `- Style: ${st.desc}.`,
       `- Composition: ${st.comp}.`,
       objLine,
-      gTone ? `- Feel: ${gTone}. Show it through light, colour and composition, never through plot.` : false,
+      gTone ? `- Feel: ${gTone}. Show it through ${antiPhoto ? 'colour, shape' : 'light, colour'} and composition, never through plot.` : false,
       `- Palette: ${pal}.`,
       `- ${text}`,
       extra ? `- Extra notes from me: ${extra}.` : false,
@@ -1765,9 +1804,10 @@ function build(){
     ].filter(x=>x!==false).join('\n');
   } else {
     out = [
-      (mode==='moodboard' ? 'Generate a brand new single image from the attached moodboard, ignore its collage layout, use only its palette, lighting, texture and recurring elements: ' : mode==='merge' ? 'Generate a brand new single image that merges two or three tiles of the attached collage into one scene, same colour grade and texture, no grid, no panels, no tile edges: ' : useRef ? 'Generate a brand new image in the style of the attached reference: ' : 'Generate a brand new image: ') + (st.auto ? 'book cover' : st.art || st.aes || st.goth || st.sci ? 'artistic book cover' : 'minimalist book cover') + ', portrait 5:8 (1600x2560)',
+      (mode==='moodboard' ? 'Generate a brand new single image from the attached moodboard, ignore its collage layout, use only its palette, lighting, texture and recurring elements: ' : mode==='merge' ? 'Generate a brand new single image that merges two or three tiles of the attached collage into one scene, same colour grade and texture, no grid, no panels, no tile edges: ' : useRef ? 'Generate a brand new image in the style of the attached reference: ' : 'Generate a brand new image: ') + (st.auto ? 'book cover' : st.art || st.aes || st.goth || st.sci ? 'artistic book cover' : 'minimalist book cover') + ', portrait 5:8 (1600x2560), flat front cover artwork, not a book mockup',
       collage ? 'look: one cinematic still matching the attached image\'s mood, colour grade, lighting and texture, one clear focal point, uncluttered' : st.desc,
       collage ? '' : st.short,
+      antiPhoto ? 'illustrated artwork, not a photograph, not a 3D render' : '',
       obj ? `main subject: ${obj}` : `subject drawn from the mood and the title "${title}", not the plot`,
       tags.length ? `mood: ${tags.slice(0,6).join(', ')}` : '',
       gTone ? `feel: ${gTone}` : '',
@@ -1855,8 +1895,7 @@ function takeFromHash(){
     load(b);
     setMsg('');
     history.replaceState(null, '', location.pathname + location.search);
-    // land on "Can't decide?", with the image row just above it
-    requestAnimationFrame(() => { const d = $('#decide'); if(d) scrollTo({top: d.getBoundingClientRect().top + scrollY - innerHeight * 0.22, behavior:'smooth'}); });
+    $('#panel').scrollIntoView({behavior:'smooth', block:'start'});
   }catch(err){
     setMsg("Couldn't read the fic from AO3: " + err.message + '. You can still drop in the epub.', true);
   }
@@ -2099,32 +2138,6 @@ MOODS.forEach((m,i) => {
   b.innerHTML = '<span class="dots">' + m.c.map(n => '<i style="background:' + hexOf(n) + '"></i>').join('') + '</span>' + m.n;
   moodBox.appendChild(b);
 });
-const sameSet = (a,b) => a.length === b.length && a.every(x => b.includes(x));
-function markMoods(){
-  const cur = PAL.get();
-  moodBox.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(sameSet(MOODS[b.dataset.i].c, cur))));
-}
-moodBox.addEventListener('click', e => {
-  const b = e.target.closest('.chip'); if(!b) return;
-  const m = MOODS[b.dataset.i];
-  keepPos(b, () => { PAL.set(sameSet(m.c, PAL.get()) ? [] : m.c); markMoods(); });
-});
-$('#paletteSw').addEventListener('click', markMoods);
-$('#paletteSw').addEventListener('change', markMoods);
-function suggestMoods(){
-  const text = ['title','fandom','tags','summary'].map(id => $('#'+id).value).join(' ').toLowerCase();
-  const bump = {};
-  try{ genreRank().slice(0, 2).forEach(([g, sc]) => g[5].forEach(nm => { const j = MOODS.findIndex(m => m.n === nm); if(j > -1) bump[j] = (bump[j] || 0) + Math.min(sc, 8) / 2; })); }catch(e){}
-  const hits = MOODS.map((m,i) => ({i, n:sugHits(m.k, text) + (bump[i] || 0)})).filter(x => x.n).sort((a,b) => b.n - a.n).slice(0,3);
-  genreMoodIdx().slice().reverse().forEach(i => { const j = hits.findIndex(h => h.i === i); if(j > -1) hits.splice(j, 1); hits.unshift({i, n:99}); });
-  hits.length = Math.min(hits.length, 3);
-  moodBox.querySelectorAll('.chip').forEach(b => { b.classList.remove('sug'); b.style.order = 0; });
-  hits.forEach((h,r) => { const b = moodBox.querySelector('.chip[data-i="'+h.i+'"]'); b.classList.add('sug'); b.style.order = -10 + r; });
-  $('#sugNote').textContent = hits.length ? '(starred ones match this fic)' : '';
-  $('#paletteSel').dataset.hint = hits.length ? 'Try: ' + MOODS[hits[0].i].n : '';
-  moodFilter();
-  PAL.refresh();
-}
 // palettes shown one group at a time, so the list stays short
 const MOOD_GROUPS = [
   ['warm', 'Warm and cosy', ['Cosy winter','Autumn','Golden hour','Desert dusk','Cocoa and cream','Olive and rust','Pumpkin patch','Sunflower field','Mustard and teal','Peaches and cream','Summer']],
@@ -2151,6 +2164,32 @@ function moodFilter(){
   });
 }
 $('#moodSel').addEventListener('input', e => { MOODSEL.v = e.target.value; MOODSEL.manual = true; moodFilter(); });
+const sameSet = (a,b) => a.length === b.length && a.every(x => b.includes(x));
+function markMoods(){
+  const cur = PAL.get();
+  moodBox.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(sameSet(MOODS[b.dataset.i].c, cur))));
+}
+moodBox.addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if(!b) return;
+  const m = MOODS[b.dataset.i];
+  keepPos(b, () => { PAL.set(sameSet(m.c, PAL.get()) ? [] : m.c); markMoods(); });
+});
+$('#paletteSw').addEventListener('click', markMoods);
+$('#paletteSw').addEventListener('change', markMoods);
+function suggestMoods(){
+  const text = ['title','fandom','tags','summary'].map(id => $('#'+id).value).join(' ').toLowerCase();
+  const bump = {};
+  try{ genreRank().slice(0, 2).forEach(([g, sc]) => g[5].forEach(nm => { const j = MOODS.findIndex(m => m.n === nm); if(j > -1) bump[j] = (bump[j] || 0) + Math.min(sc, 8) / 2; })); }catch(e){}
+  const hits = MOODS.map((m,i) => ({i, n:sugHits(m.k, text) + (bump[i] || 0)})).filter(x => x.n).sort((a,b) => b.n - a.n).slice(0,3);
+  genreMoodIdx().slice().reverse().forEach(i => { const j = hits.findIndex(h => h.i === i); if(j > -1) hits.splice(j, 1); hits.unshift({i, n:99}); });
+  hits.length = Math.min(hits.length, 3);
+  moodBox.querySelectorAll('.chip').forEach(b => { b.classList.remove('sug'); b.style.order = 0; });
+  hits.forEach((h,r) => { const b = moodBox.querySelector('.chip[data-i="'+h.i+'"]'); b.classList.add('sug'); b.style.order = -10 + r; });
+  $('#sugNote').textContent = hits.length ? '(starred ones match this fic)' : '';
+  $('#paletteSel').dataset.hint = hits.length ? 'Try: ' + MOODS[hits[0].i].n : '';
+  moodFilter();
+  PAL.refresh();
+}
 
 // Colours from a picture: find the five most distinct main colours in any image and use them as the palette
 async function picColours(file){
@@ -2270,8 +2309,7 @@ $('#genre').innerHTML = '<option value="">Not sure / skip</option>' +
 $('#styleMenu').insertAdjacentHTML('afterbegin', grp('Fits this genre', [], true, 'genSec'));
 $('#styleMenu').insertAdjacentHTML('afterbegin', '<div class="pvmode"><button type="button" class="chip" id="pvToggle" aria-pressed="false"></button><small>Styles without a cover of yours keep the sketch.</small></div>');
 pvLabel();
-function togglePv(){ PVMODE = PVMODE === 'mine' ? 'claude' : 'mine'; try{ localStorage.setItem(PV_KEY, PVMODE); }catch(err){} pvLabel(); refreshCards(); drawConcepts(); }
-$('#pvToggle').addEventListener('click', e => { e.stopPropagation(); togglePv(); });
+$('#pvToggle').addEventListener('click', e => { e.stopPropagation(); PVMODE = PVMODE === 'mine' ? 'claude' : 'mine'; try{ localStorage.setItem(PV_KEY, PVMODE); }catch(err){} pvLabel(); refreshCards(); });
 function genreObj(){ const el = $('#genre'); return el ? (GENRES.find(g => g[0] === el.value) || null) : null; }
 function genreTone(){ try{ const g = genreObj(); return g ? g[6] : ''; }catch(e){ return ''; } }
 function genreMoodIdx(){ try{ const g = genreObj(); return g ? g[5].map(n => MOODS.findIndex(m => m.n === n)).filter(i => i >= 0) : []; }catch(e){ return []; } }
@@ -2325,7 +2363,7 @@ const GENRE_NAMES = {
 // score every genre: a tag that names it counts most, then word hits in the tags, title and summary
 function genreScores(){
   const val = id => ($('#'+id).value || '').toLowerCase();
-  const tags = val('tags').split(',').map(t => t.trim()).filter(Boolean), title = val('title'), summary = val('summary');
+  const tags = val('tags').split(',').map(t => t.trim()).filter(Boolean), title = val('title'), summary = val('summary'), hint = val('decHint');
   const sc = {};
   GENRES.forEach(g => {
     const nm = GENRE_NAMES[g[0]];
@@ -2337,6 +2375,7 @@ function genreScores(){
     n += Math.min(sugHits(g[3], tags.join(', ')), 3);
     n += 1.5 * Math.min(sugHits(g[3], title), 2);
     n += 0.5 * Math.min(sugHits(g[3], summary), 3);
+    if(hint){ if(nm && nm.test(hint)) n += 4; n += 2 * Math.min(sugHits(g[3], hint), 2); }
     if(n) sc[g[0]] = n;
   });
   return sc;
@@ -2418,6 +2457,7 @@ renderCombos();
 
 // clear everything about the current fic, keep your style settings
 $('#newFic').addEventListener('click', () => {
+  $('#bm').before($('#pasteBox')); $('#pasteT').value = ''; $('#pasteT').hidden = true; $('#pasteNote').textContent = '';
   EPUB.file = null; COVER = null; held = 0; FROMLINK = false;
   $('#file').value = ''; $('#coverFile').value = '';
   const p = $('#coverPrev');
@@ -2425,7 +2465,7 @@ $('#newFic').addEventListener('click', () => {
   p.removeAttribute('src'); delete p.dataset.url; p.hidden = true;
   $('#coverName').textContent = ''; $('#coverPage').checked = false; syncEpub(); dlMsg('');
   ['title','author','fandom','tags','summary','object','extra','prompt'].forEach(id => $('#'+id).value = '');
-  $('#useSum').checked = false; $('#askFirst').checked = false; resetGenre(); DEC.n = 0; $('#decOut').hidden = $('#decBar').hidden = true;
+  $('#useSum').checked = false; $('#askFirst').checked = false; resetGenre(); deckReset();
   document.querySelector('input[name=imgMode][value=none]').checked = true; syncMode();
   $('#note').textContent = ''; setMsg('');
   $('#slotT').textContent = 'Drop an .epub here'; $('#slotS').textContent = 'or tap to choose one';
@@ -2528,7 +2568,7 @@ const TAG_MOTIFS = [
   [/letters|epistolary/, "an unsent letter beside a pen", "words held back"],
   [/red string|soulmate/, "a loose red thread running across the frame", "fate, the oldest symbol for it"],
   [/snow|winter|christmas|holiday/, "a scarf left on a snowy bench", "winter, quiet and a little tender"],
-  [/rain/, "rain on a window with one warm light behind it", "weather as mood"],
+  [/\brain/, "rain on a window with one warm light behind it", "weather as mood"],
   [/lighthouse|ocean|\bsea\b|sailor|pirate/, "a lighthouse beam cutting through fog", "sea air, weathered and romantic"],
   [/flower|florist|garden|spring/, "a single flower in a glass jar", "simple, soft and instantly readable"],
   [/\btea\b/, "a teapot and one cup on a tray", "small and domestic"],
@@ -2552,44 +2592,20 @@ const TAG_MOTIFS = [
   [/heist/, "a safe with its door ajar", "the job, afterwards"],
   [/detective|mystery|noir/, "a magnifying glass on a closed file", "a question, nothing given away"],
   [/wedding|marriage/, "two rings on a small saucer", "a promise, made or pretended"],
-  [/lights|fairy lights/, "a lopsided string of fairy lights on a window", "small and hopeful"],
+  [/fairy lights/, "a lopsided string of fairy lights on a window", "small and hopeful"],
   [/halloween|pumpkin/, "a carved pumpkin glowing on a doorstep", "autumn and a little spooky"],
   [/birthday/, "one candle on a slice of cake", "a small celebration"],
   [/campfire|\bfire\b/, "a campfire throwing sparks into a dark sky", "warmth in the dark"],
   [/superhero|vigilante/, "a cape caught in the wind on a rooftop edge", "heroic, nobody needed"],
-  [/music|band|guitar|songwriter/, "an electric guitar leaning against an amp", "a band's whole story"],
+  [/music|\bband\b|guitar|songwriter/, "an electric guitar leaning against an amp", "a band's whole story"],
   [/piano/, "a piano with its lid open and one sheet of music", "quiet, personal"],
   [/hospital|doctor|medic/, "a thermos and a glass of water on a bedside table", "care, without any injury"],
   [/soldier|\bwar\b|military/, "a folded jacket on a bunk", "duty, and what it leaves"],
-  [/train|railway|station/, "a lone suitcase on a station bench", "leaving or arriving"],
+  [/\btrains?\b|railway|station/, "a lone suitcase on a station bench", "leaving or arriving"],
   [/castle|kingdom|royal|prince|princess|crown/, "a crown resting on a cushion", "royalty, without a person"],
-  [/art|painter|painting|gallery/, "a paintbrush resting in a jar of coloured water", "someone creating"]
+  [/\bart\b|painter|painting|gallery/, "a paintbrush resting in a jar of coloured water", "someone creating"]
 ];
 const GENERIC_MOTIFS = ["an open door with warm light spilling out|an invitation, and room for the title","a single lit window at dusk|someone is home","a key on a plain table|a small question","a paper boat on still water|simple, a little hopeful"];
-const GENERIC_STYLES = ['sunlit','gouache','line','flatlay','impressionist','dreamsky','still','flat'];
-const DEC = {n:0};
-const decOK = k => { const s = STYLES[k]; return !!s && !s.auto && !s.wit && !s.dig && !s.page && !['type','wavetype','swiss','pattern'].includes(k); };
-function decidePool(){
-  const val = id => ($('#'+id).value || '').toLowerCase();
-  const tags = val('tags').split(',').map(t => t.trim()).filter(Boolean).filter(t => !(SENSITIVE.test(t) || HOLD.test(t)));
-  const title = val('title');
-  const chosen = genreObj();
-  const ranked = genreRank().map(x => x[0]);
-  const gens = (chosen ? [chosen, ...ranked.filter(g => g !== chosen)] : ranked).slice(0, 3);
-  const pool = [], seen = new Set();
-  const add = (obj, why, g, from) => { if(!obj || seen.has(obj)) return; seen.add(obj); pool.push({obj, why, g: g || gens[0] || null, from}); };
-  TAG_MOTIFS.forEach(([re, obj, why]) => {
-    const t = tags.find(x => re.test(x));
-    if(t) add(obj, 'From your tag \u201c' + t + '\u201d: ' + why + '.', gens[0], 'tag');
-    else if(re.test(title)) add(obj, 'From the title: ' + why + '.', gens[0], 'tag');
-  });
-  for(let r = 0; r < 4; r++) gens.forEach(g => { const m = (MOTIFS[g[0]] || [])[r]; if(m){ const [o, w] = m.split('|'); add(o, g[1] + ': ' + w + '.', g, 'genre'); } });
-  GENERIC_MOTIFS.forEach(m => { const [o, w] = m.split('|'); add(o, 'No clear genre yet, so a safe, flexible choice: ' + w + '.', null, 'generic'); });
-  return {pool, gens};
-}
-// photo-looking styles stay in the mix but come last, so illustrated ones lead
-const PHOTO = new Set(['sunlit','cinematic','macro','flatlay','nightwindow','condensation','lightleak','spirit','polaroid','cctv','viewfinder','videocall','gaphands','gapmugs']);
-let CONCEPTS = [];
 // a style that uses only some colours keeps the first one plus the ones that contrast with it most
 function subsetCols(st, cols){
   const cap = STYLE_MAX[st];
@@ -2598,105 +2614,349 @@ function subsetCols(st, cols){
   cols.map((c, i) => [i, Math.abs(lumOf(hexOf(c)) - base)]).filter(x => x[0]).sort((a, b) => b[1] - a[1]).slice(0, cap - 1).forEach(x => keep.add(x[0]));
   return cols.filter((c, i) => keep.has(i));
 }
-function decideRun(){
-  const {pool} = decidePool(), usedSt = new Set(), usedMd = new Set();
-  CONCEPTS = [0,1,2].map(j => {
-    const n = DEC.n * 3 + j, p = pool[n % pool.length], g = p.g;
-    const all = Object.keys(STYLES).filter(k => !STYLES[k].auto);
-    const fits = (g ? g[4] : GENERIC_STYLES).filter(k => STYLES[k] && !STYLES[k].auto);
-    const own = k => PVMODE === 'mine' && NOTES[k] && NOTES[k].imgs && NOTES[k].imgs.length;
-    const lead = k => !PHOTO.has(k) || own(k);
-    const ok = k => !usedSt.has(k);
-    const pools = [fits.filter(k => ok(k) && lead(k)), fits.filter(ok), all.filter(k => ok(k) && lead(k)), all.filter(ok)];
-    const cand = pools.find(x => x.length), mine = cand.filter(own);
-    const pick = PVMODE === 'mine' && mine.length ? mine : cand;
-    const st = pick[n % pick.length];
-    const names = g ? g[5] : ['Soft romance'];
-    const text = ['title','tags'].map(id => ($('#'+id).value || '').toLowerCase()).join(' ');
-    const hit = MOODS.map(m => [m, sugHits(m.k, text)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
-    const moods = [...new Set([...names.map(x => MOODS.find(m => m.n === x)).filter(Boolean), ...hit, ...MOODS])].filter(m => !usedMd.has(m.n));
-    const md = moods[DEC.n % Math.min(moods.length, 8)];
-    usedSt.add(st); usedMd.add(md.n);
-    return {p, st, md, cols: subsetCols(st, md.c)};
-  });
-  CONCEPTS.sel = -1;
-  drawConcepts();
-  $('#decWhy').textContent = '';
-  $('#decOut').hidden = $('#decBar').hidden = false;
-}
-function drawConcepts(){
-  if(!CONCEPTS.length) return;
-  $('#decOut').innerHTML = CONCEPTS.map(({p, st, md, cols}, i) =>
-    '<button type="button" class="concept" data-i="' + i + '" aria-pressed="' + (CONCEPTS.sel === i) + '">' + thumb(st) +
-    '<span class="dots" aria-label="' + esc(md.n) + ' colours">' + cols.map(c => '<i style="background:' + hexOf(c) + '"></i>').join('') + '</span>' +
-    '<b>' + esc(p.obj.charAt(0).toUpperCase() + p.obj.slice(1)) + '</b><small>' + esc(STYLES[st].label) + '</small></button>').join('');
-}
-$('#decOut').addEventListener('click', e => {
-  const b = e.target.closest('.concept'); if(!b) return;
-  const {p, st, md, cols} = CONCEPTS[b.dataset.i];
-  pickStyle(st, true);
-  $('#object').value = p.obj;
-  PAL.set(cols); markMoods();
-  build();
-  CONCEPTS.sel = +b.dataset.i;
-  document.querySelectorAll('.concept').forEach(c => c.setAttribute('aria-pressed', String(c === b)));
-  $('#decWhy').textContent = 'Added to your prompt. ' + p.why;
-});
-$('#decPv').addEventListener('click', togglePv);
-$('#decideBtn').addEventListener('click', () => { DEC.n = 0; decideRun(); });
-$('#decAgain').addEventListener('click', () => { DEC.n++; decideRun(); });
+// ---- Pick for me: a few ideas at a time, cute and illustrated unless "more" is on ----
+const FAMS = {
+  soft:    {label:'Soft and painted',     list:['gouache','dreamsky','gradient','impressionist','sumi','aurora','cyanotype']},
+  graphic: {label:'Bold and graphic',     list:['flat','midcentury','riso','geometric','cutshapes','planes','line','negative','concept','linocut','woodblock','travelposter','artnouveau','specimen']},
+  charm:   {label:'Charming and crafted', list:['seedpacket','stitch','matchbox','postcard','porcelain','shadowbox','vinylsleeve','marbled']},
+  play:    {label:'Retro and playful',    list:['planner','stickies','pixelart','bingo','tracklist','pulp','solarpunk','spacepaperback']},
+  moody:   {label:'Moody and dramatic',   list:['chiaroscuro','landscape','nightwindow','duotone','halftone','surreal','collage','keyhole','doorway','lightcut','crimsonmanor','mourning','mothplate','stainedglass','foil','wallpaper','spirit']},
+  more:    {label:'Photo, tech and more', list:['cinematic','sunlit','still','flatlay','macro','kintsugi','prism','polaroid','lightleak','fluted','condensation','pressed','quilt','blueprint','starchart','neonrain','holofoil','terminal','receipt','evidence','exhibit','flyer','xray','todo','diary','duecard','librarycard','notesapp','lockscreen','nowplaying','chatthread','glitch','dither','wireframe','gaphands','gapmugs','luggagetag','ticketstub','viewfinder','datingprofile','mappin','opentabs','videocall','crackedscreen','errordialog','cctv']}
+};
+const FAM_ORDER = ['soft','graphic','charm','play','moody','more'];
+// styles built around a fixed format take no object of their own, unless they are in this list
+const OBJ_OK = ['seedpacket','matchbox','postcard','stitch','vinylsleeve','polaroid','evidence','exhibit','xray'];
+const isFramed = k => { const s = STYLES[k]; return !!s && (s.wit || s.page || s.dig || k === 'gapmugs' || k === 'gaphands') && !OBJ_OK.includes(k); };
+const CUTE_MOODS = ['Soft romance','Pastel dream','Lavender haze','Spring garden','Peaches and cream','Cherry blossom','Summer','Strawberry milk','Candy pop','Opal','Retro pop','Sea and sky','Cosy winter','Autumn'];
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+const DK = {n:0, r:[], cards:[], sel:-1, ai:false, more:false};
+try{ DK.more = localStorage.getItem('coverPromptMore') === '1'; }catch(e){}
+$('#decMore').checked = DK.more;
+const nSlots = () => DK.more ? 6 : 4;
 
-// ---- style menu: one category at a time, with search ----
-const MENU = {tab:'', q:'', gen:'', manual:false};
-const menuEl = $('#styleMenu');
-menuEl.insertAdjacentHTML('afterbegin', '<div class="mtabs" id="mTabs"><select id="mSel" aria-label="Style group"></select><input type="text" id="mSearch" inputmode="search" autocomplete="off" placeholder="Search all styles" aria-label="Search all styles"></div>');
-function menuSync(){
-  const secs = [...menuEl.querySelectorAll('.sec')];
-  secs.forEach((sc, i) => { if(!sc.dataset.t) sc.dataset.t = sc.id || 'g' + i; });
-  const live = secs.filter(sc => !sc.hidden);
-  const gv = $('#genre').value;
-  if(gv !== MENU.gen){ MENU.gen = gv; if(gv && !$('#genSec').hidden){ MENU.tab = 'genSec'; MENU.manual = false; } }
-  if(!MENU.manual){
-    // until you pick a tab yourself: this genre's styles, else the ones suggested for the fic, else the first group
-    const d = live.find(sc => sc.id === 'genSec') || live.find(sc => sc.id === 'sugSec') || live.find(sc => sc.querySelector('.card') && !sc.querySelector('[data-k=auto]')) || live[0];
-    MENU.tab = d ? d.dataset.t : 'all';
-  } else if(MENU.tab !== 'all' && !live.some(sc => sc.dataset.t === MENU.tab)) MENU.manual = false;
-  const lab = sc => sc.querySelector('summary').firstChild.textContent.trim().replace(/ for this fic$/, '');
-  const html = '<option value="all">All styles</option>' +
-    live.map(sc => '<option value="' + sc.dataset.t + '">' + esc(lab(sc)) + ' (' + sc.querySelectorAll('.card').length + ')</option>').join('');
-  const sel = $('#mSel'); if(sel.dataset.h !== html){ sel.dataset.h = html; sel.innerHTML = html; }
-  sel.value = MENU.tab;
-  const q = MENU.q.trim().toLowerCase(), seen = new Set();
-  menuEl.classList.toggle('tabbed', !q && MENU.tab !== 'all');
-  let any = false;
-  secs.forEach(sc => {
-    let on;
-    if(q){
-      let n = 0;
-      sc.querySelectorAll('.card').forEach(c => {
-        const k = c.dataset.k, hit = !seen.has(k) && (STYLES[k].label + ' ' + k).toLowerCase().includes(q);
-        c.classList.toggle('qOff', !hit); if(hit){ seen.add(k); n++; }
-      });
-      on = !sc.hidden && n > 0; if(on) any = true;
-    } else {
-      sc.querySelectorAll('.qOff').forEach(c => c.classList.remove('qOff'));
-      on = MENU.tab === 'all' || sc.dataset.t === MENU.tab;
-    }
-    sc.classList.toggle('tabOff', !on);
-    if(on && (q || MENU.tab !== 'all')) sc.open = true;
+// what this fic offers as a picture, best signals first: your hint, tags, title, summary, then the genre
+function decidePool(){
+  const val = id => ($('#'+id).value || '').toLowerCase().trim();
+  const tags = val('tags').split(',').map(t => t.trim()).filter(Boolean).filter(t => !(SENSITIVE.test(t) || HOLD.test(t)));
+  const title = val('title'), hint = val('decHint');
+  const sum = (val('summary').match(/[^.!?]+[.!?]*\s*/g) || []).filter(x => !SENSITIVE.test(x) && !HOLD.test(x)).join(' ');
+  const chosen = genreObj();
+  const ranked = genreRank().map(x => x[0]);
+  const gens = (chosen ? [chosen, ...ranked.filter(g => g !== chosen)] : ranked).slice(0, 3);
+  const pool = [], seen = new Set();
+  const add = (obj, why, g, from) => { if(!obj || seen.has(obj)) return; seen.add(obj); pool.push({obj, why, g: g || gens[0] || null, from}); };
+  if(hint){
+    let hit = false;
+    TAG_MOTIFS.forEach(([re, obj, why]) => { if(re.test(hint)){ add(obj, 'From your hint: ' + why + '.', gens[0], 'hint'); hit = true; } });
+    if(!hit && hint.split(/\s+/).length <= 4) add(hint, 'Your hint, as you wrote it.', gens[0], 'hint');
+  }
+  TAG_MOTIFS.forEach(([re, obj, why]) => {
+    const t = tags.find(x => re.test(x));
+    if(t) add(obj, 'From your tag \u201c' + t + '\u201d: ' + why + '.', gens[0], 'tag');
+    else if(re.test(title)) add(obj, 'From the title: ' + why + '.', gens[0], 'tag');
   });
-  let none = menuEl.querySelector('.mnone');
-  if(q && !any){ if(!none){ none = document.createElement('p'); none.className = 'mnone'; none.textContent = 'No styles match that.'; menuEl.appendChild(none); } }
-  else if(none) none.remove();
+  let fromSum = 0;
+  TAG_MOTIFS.forEach(([re, obj, why]) => { if(fromSum < 2 && sum && re.test(sum) && !seen.has(obj)){ add(obj, 'From the summary: ' + why + '.', gens[0], 'summary'); fromSum++; } });
+  for(let r = 0; r < 4; r++) gens.forEach(g => { const m = (MOTIFS[g[0]] || [])[r]; if(m){ const [o, w] = m.split('|'); add(o, g[1] + ': ' + w + '.', g, 'genre'); } });
+  GENERIC_MOTIFS.forEach(m => { const [o, w] = m.split('|'); add(o, 'A safe, flexible choice: ' + w + '.', null, 'generic'); });
+  const text = [title, tags.join(' '), sum, hint].join(' ');
+  const moods = MOODS.filter(m => m.k.test(text)).map(m => m.n);
+  const dark = !!(gens[0] && (gens[0][2] === 'Mystery and dark' || gens[0][5].includes('Noir and moody')));
+  return {pool, gens, moods, dark};
 }
-$('#mSel').addEventListener('change', e => { MENU.tab = e.target.value; MENU.manual = true; MENU.q = ''; $('#mSearch').value = ''; menuSync(); });
-$('#mSearch').addEventListener('input', e => { MENU.q = e.target.value; menuSync(); });
-let menuQueued = false;
-new MutationObserver(list => {
-  if(list.every(m => m.target.closest && m.target.closest('#mTabs')) || menuQueued) return;
-  menuQueued = true; requestAnimationFrame(() => { menuQueued = false; menuSync(); });
-}).observe(menuEl, {childList:true, subtree:true, attributes:true, attributeFilter:['hidden']});
-menuSync();
+// the styles of one look family, with the ones this fic's genres like first
+function famList(fam, gens){
+  const gl = [];
+  gens.forEach(g => g[4].forEach(k => { if(!gl.includes(k)) gl.push(k); }));
+  const base = FAMS[fam].list.filter(k => STYLES[k]);
+  return [...gl.filter(k => base.includes(k)), ...base.filter(k => !gl.includes(k))];
+}
+function makeCard(slot, ctx, used){
+  const fam = FAM_ORDER[slot % FAM_ORDER.length], list = famList(fam, ctx.gens);
+  const c = DK.n + (DK.r[slot] || 0);
+  let st = list[c % list.length];
+  for(let j = 0; j < list.length; j++){ const k = list[(c + j) % list.length]; if(!used.st.has(k)){ st = k; break; } }
+  const P = ctx.pool;
+  let p = P[(c * 4 + slot) % P.length];
+  for(let j = 0; j < P.length; j++){ const q = P[(c * 4 + slot + j) % P.length]; if(!used.obj.has(q.obj)){ p = q; break; } }
+  let cands = [...new Set([...(p.g ? p.g[5] : []), ...ctx.moods, ...CUTE_MOODS])];
+  if(fam === 'moody') cands = ['Noir and moody', 'Midnight library', 'Berry wine', 'Black, white, one red', ...cands];
+  const mood = cands.find(n => !used.mood.has(n)) || cands[c % cands.length];
+  const md = MOODS.find(m => m.n === mood) || MOODS[0];
+  const framed = isFramed(st);
+  used.st.add(st); used.mood.add(md.n); if(!framed) used.obj.add(p.obj);
+  return {slot, st, obj: framed ? '' : p.obj, show: framed ? 'Your AI fills it in' : cap(p.obj), cols: subsetCols(st, md.c), mood: md.n,
+    why: framed ? 'The ' + STYLES[st].label.toLowerCase() + ' format is the idea, so your AI chooses what goes in it.' : p.why,
+    vibe: FAMS[fam].label};
+}
+function deckRender(){
+  $('#decCards').innerHTML = DK.cards.map((c, i) =>
+    `<div class="dcw"><button type="button" class="dcard" data-i="${i}" aria-pressed="${DK.sel === i}">` +
+      `<span class="dthumb">${thumb(c.st)}</span>` +
+      `<span class="dvibe">${esc(c.vibe)}</span>` +
+      `<b class="dobj">${esc(c.show)}</b>` +
+      `<span class="dsty">${esc(STYLES[c.st].label)}</span>` +
+      (c.cols.length ? `<span class="ddots">${c.cols.map(n => '<i style="background:' + hexOf(n) + '"></i>').join('')}</span>` : '') +
+      (c.why ? `<span class="dwhy">${esc(c.why)}</span>` : '') +
+    `</button><button type="button" class="dre" data-re="${i}" aria-label="Swap idea ${i + 1} for another" title="Swap just this one">\u21bb</button></div>`).join('');
+}
+function deckRun(){
+  const ctx = decidePool(), used = {st:new Set(), obj:new Set(), mood:new Set()};
+  DK.cards = [];
+  for(let s = 0; s < nSlots(); s++) DK.cards.push(makeCard(s, ctx, used));
+  DK.sel = -1; DK.ai = false;
+  deckRender();
+  $('#decGo').hidden = true;
+  $('#decNote').textContent = (!DK.more && ctx.dark) ? 'This one reads dark or heavy. Tick \u201cmoodier and photo styles\u201d for darker looks.' : '';
+  $('#decOut').hidden = false;
+}
+function deckReroll(i){
+  const ctx = decidePool(), used = {st:new Set(), obj:new Set(), mood:new Set()};
+  DK.cards.forEach((c, j) => { if(j !== i){ used.st.add(c.st); if(c.obj) used.obj.add(c.obj); if(c.mood) used.mood.add(c.mood); } });
+  const slot = i % nSlots();
+  DK.r[slot] = (DK.r[slot] || 0) + 1;
+  DK.cards[i] = makeCard(slot, ctx, used);
+  if(DK.sel === i){ DK.sel = -1; $('#decGo').hidden = true; }
+  deckRender();
+  const b = $('#decCards').querySelector('[data-re="' + i + '"]'); if(b) b.focus({preventScroll:true});
+}
+function deckUse(i){
+  const c = DK.cards[i]; if(!c) return;
+  DK.sel = i;
+  pickStyle(c.st, true);
+  $('#object').value = c.obj;
+  if(c.cols.length){ c.cols.filter(x => x[0] === '#').forEach(x => PAL.addHex(x)); PAL.set(c.cols); }
+  markMoods(); build();
+  deckRender();
+  const b = $('#decCards').querySelector('[data-i="' + i + '"]'); if(b) b.focus({preventScroll:true});
+  $('#decNote').textContent = 'Loaded \u2713 ' + STYLES[c.st].label + (c.obj ? ', ' + c.obj : '') + '.';
+  $('#decGo').hidden = false;
+}
+function deckReset(){
+  DK.n = 0; DK.r = []; DK.cards = []; DK.sel = -1; DK.ai = false;
+  $('#decCards').innerHTML = ''; $('#decHint').value = ''; $('#decNote').textContent = '';
+  $('#decGo').hidden = true; $('#decOut').hidden = true;
+}
+$('#decCards').addEventListener('click', e => {
+  const re = e.target.closest('[data-re]'); if(re){ deckReroll(+re.dataset.re); return; }
+  const c = e.target.closest('[data-i]'); if(c) deckUse(+c.dataset.i);
+});
+$('#decAgain').addEventListener('click', () => { DK.n++; DK.r = []; deckRun(); });
+$('#decMore').addEventListener('change', e => {
+  DK.more = e.target.checked;
+  try{ localStorage.setItem('coverPromptMore', DK.more ? '1' : '0'); }catch(err){}
+  if(!DK.ai && !$('#panel').hidden) deckRun();
+});
+$('#decGo').addEventListener('click', () => $('#prompt').closest('.out').scrollIntoView({behavior:'smooth', block:'start'}));
+// the ideas follow what you edit, a moment after you stop typing
+let deckTimer;
+const deckSoon = () => { clearTimeout(deckTimer); deckTimer = setTimeout(() => { if(!$('#panel').hidden && !DK.ai){ DK.n = 0; DK.r = []; deckRun(); } }, 700); };
+['title','fandom','tags','summary','decHint'].forEach(id => $('#'+id).addEventListener('input', deckSoon));
+$('#genre').addEventListener('change', deckSoon);
+
+// ---- ask Claude for ideas ----
+function ideasPrompt(){
+  const v = id => $('#'+id).value.trim();
+  const faces = $('#faces').checked, avoid = v('avoid'), tags = v('tags');
+  const codes = [];
+  (DK.more ? FAM_ORDER : ['soft','graphic','charm','play']).forEach(f => FAMS[f].list.forEach(k => { if(STYLES[k] && !codes.includes(k)) codes.push(k); }));
+  return [
+    'Help me pick a cover for a fanfic. Give me 4 different ideas.',
+    '',
+    'Title: ' + v('title'),
+    'Author: ' + v('author'),
+    'Fandom: ' + v('fandom'),
+    ...(LINK ? ['AO3 link: ' + LINK] : []),
+    ...(tags ? ['Tags: ' + tags] : []),
+    '',
+    'HOW TO DO IT',
+    '- Read the fic from the attached epub' + (LINK ? ' or the link above' : ' or the link I give you') + '. If you cannot open it, say so and ask me for the epub. Do not guess from the title or from memory.',
+    "- Look for the fic's own recurring images: objects, places, weather, light, colours, small domestic details. Base each idea on those.",
+    '- No spoilers: nothing may hint at a twist, a death or the ending. Show mood and setting, not events.',
+    DK.more ? '- Any look from the list is fine, but lean towards illustrated and designed ones over photographic ones.' : '- Keep it cute and aesthetic: illustrated, designed or crafted looks only, never photographic or realistic.',
+    '- Make the 4 ideas clearly different from each other in style, object and colours.',
+    faces ? '- Objects and places only, no people.' : '- People are fine if they suit the idea, but keep them small and faceless.',
+    ...(avoid ? ['- Avoid: ' + avoid] : []),
+    '',
+    'STYLE CODES (code = name)',
+    codes.map(k => k + ' = ' + STYLES[k].label).join('; '),
+    '',
+    'COLOURS (use these names, or a #rrggbb code)',
+    SWATCHES.map(x => x[0]).join(', '),
+    '',
+    'REPLY FORMAT',
+    'First, two or three spoiler-free sentences about what you noticed in the fic. Then exactly this in one code block so I can copy it. One idea per line, no line breaks inside an idea, and no | inside the text:',
+    '',
+    '```',
+    'COVER IDEAS',
+    'TITLE: ' + v('title'),
+    'AUTHOR: ' + v('author'),
+    'FANDOM: ' + v('fandom'),
+    '1. STYLE: code | OBJECT: one specific object or image | COLOURS: colour, colour, colour | WHY: what it picks up from the fic, spoiler-free',
+    '2. STYLE: code | OBJECT: ... | COLOURS: ... | WHY: ...',
+    '3. STYLE: code | OBJECT: ... | COLOURS: ... | WHY: ...',
+    '4. STYLE: code | OBJECT: ... | COLOURS: ... | WHY: ...',
+    '```'
+  ].join('\n');
+}
+$('#copyQ').addEventListener('click', () => {
+  const text = ideasPrompt();
+  // start the copy inside the tap, then open the app straight away (same as the ChatGPT button)
+  const copied = copyText(text);
+
+  const ua = navigator.userAgent || '';
+  // app links only, never a web address, so this can't end up in the browser
+  location.href = /Android/.test(ua)
+    ? 'intent://claude.ai/new#Intent;scheme=claude;package=com.anthropic.claude;end'
+    : 'claude://claude.ai/new';
+
+  copied.then(ok => {
+    $('#qNote').textContent = ok ? "Copied \u2713 Paste it into Claude with the fic's epub" + (LINK ? '.' : ' or link.') : "Couldn't copy. Tap again.";
+  });
+});
+
+// ---- Claude's ideas back into the tool ----
+const normK = t => (t || '').toLowerCase().replace(/[^a-z0-9#]/g, '');
+const findKey = (obj, val) => { const first = normK((val || '').split(/[=(,]/)[0]); return Object.keys(obj).find(k => normK(k) === first || normK(obj[k].label) === first); };
+function parseColours(val){
+  return (val || '').split(',').map(c => {
+    c = c.trim().toLowerCase().replace(/\.$/, '');
+    if(/^#[0-9a-f]{6}$/.test(c)) return c;
+    c = c.replace('gray', 'grey');
+    return SWATCHES.some(x => x[0] === c) ? c : '';
+  }).filter(Boolean).slice(0, 5);
+}
+function readIdeas(text){
+  const at = text.lastIndexOf('COVER IDEAS');
+  if(at < 0) return null;
+  const head = {}, ideas = [];
+  for(const raw of text.slice(at).split('\n').slice(1)){
+    if(/^\s*```/.test(raw)) break;
+    const line = raw.replace(/\*\*|`/g, '').trim();
+    if(!line) continue;
+    const h = line.match(/^(TITLE|AUTHOR|FANDOM):\s*(.*)$/i);
+    if(h){ head[h[1].toUpperCase()] = h[2].trim(); continue; }
+    const m = line.match(/STYLE:\s*([^|]+?)\s*\|\s*OBJECT:\s*([^|]*?)\s*\|\s*COLOU?RS?:\s*([^|]*?)\s*(?:\|\s*WHY:\s*(.*))?$/i);
+    if(m) ideas.push({style: m[1], object: m[2], colours: m[3], why: (m[4] || '').trim()});
+  }
+  return {head, ideas};
+}
+function applyIdeas(text){
+  const say = t => $('#pasteNote').textContent = t;
+  const r = readIdeas(text);
+  if(!r || !r.ideas.length){ say("No ideas found. In Claude, copy the block that starts with COVER IDEAS."); return false; }
+  if(r.ideas.every(x => /^code$/i.test(x.style.trim()))){ say("That's still the prompt. Copy Claude's reply instead."); return false; }
+  const title = r.head.TITLE || '';
+  if($('#panel').hidden || (title && title !== $('#title').value.trim())){
+    if(!title){ say('Load the fic first, then paste again.'); return false; }
+    $('#newFic').click();
+    EPUB.file = null; FROMLINK = true;
+    load({title, author: r.head.AUTHOR || '', fandom: r.head.FANDOM || '', tags: [], summary: '', link: ''});
+  }
+  const cards = []; let skipped = 0;
+  r.ideas.slice(0, 6).forEach(x => {
+    const st = findKey(STYLES, x.style);
+    if(!st || STYLES[st].auto){ skipped++; return; }
+    const obj = isFramed(st) ? '' : x.object.replace(/^["']|["']$/g, '').replace(/\.$/, '').trim();
+    cards.push({slot: cards.length, st, obj, show: obj ? cap(obj) : 'Your AI fills it in', cols: parseColours(x.colours), mood: '',
+      why: x.why, vibe: "Claude's idea " + (cards.length + 1)});
+  });
+  if(!cards.length){ say("Couldn't match any of the style codes. Ask Claude to use the codes from the prompt."); return false; }
+  DK.cards = cards; DK.ai = true; DK.sel = -1;
+  deckRender();
+  $('#decGo').hidden = true;
+  $('#decNote').textContent = 'These are Claude\u2019s ideas. Tap one to load it, or \u201cShow new ideas\u201d for quick ones.';
+  $('#decOut').hidden = false;
+  say('Ideas ready \u2713' + (skipped ? ' (' + skipped + " couldn't be read)" : ''));
+  $('#decide').scrollIntoView({behavior: 'smooth', block: 'start'});
+  return true;
+}
+
+
+// ---- Claude's answers back into the tool ----
+function readAnswers(text){
+  const at = text.lastIndexOf('COVER ANSWERS');
+  if(at < 0) return null;
+  const a = {}; let key = '';
+  for(const raw of text.slice(at).split('\n').slice(1)){
+    if(/^\s*```/.test(raw)) break;
+    const line = raw.replace(/\*\*/g, '').trim();
+    const m = line.match(/^(TITLE|AUTHOR|FANDOM|GENRE|STYLE|OBJECT|PALETTE|TITLE_LOOK|TEXT_COLOUR|PEOPLE|NOTES|AVOID):\s*(.*)$/);
+    if(m){ key = m[1]; a[key] = m[2]; }
+    else if(key && line) a[key] += ' ' + line;
+    if(!line && key === 'AVOID') break;
+  }
+  return a;
+}
+function applyAnswers(text){
+  if(/COVER IDEAS/.test(text) && !/COVER ANSWERS/.test(text)) return applyIdeas(text);
+  const say = t => $('#pasteNote').textContent = t;
+  const a = readAnswers(text);
+  if(!a || !a.STYLE){ say("No answers found. In Claude, copy the block that starts with COVER ANSWERS."); return false; }
+  if(a.STYLE === 'code'){ say("That's still the questionnaire. Copy Claude's reply instead."); return false; }
+
+  const title = a.TITLE || '';
+  if($('#panel').hidden || (title && title !== $('#title').value.trim())){
+    if(!title){ say('Load the fic first, then paste again.'); return false; }
+    $('#newFic').click();
+    EPUB.file = null; FROMLINK = true;
+    load({title, author:a.AUTHOR || '', fandom:a.FANDOM || '', tags:[], summary:'', link:''});
+  }
+
+  const skipped = [];
+  const norm = t => (t || '').toLowerCase().replace(/[^a-z0-9#]/g, '');
+  // accept the code or the name, with or without anything Claude added after it
+  const find = (obj, val) => {
+    const first = norm((val || '').split(/[=(,]/)[0]);
+    return Object.keys(obj).find(k => norm(k) === first || norm(obj[k].label) === first);
+  };
+  const colour = c => {
+    c = c.trim().toLowerCase().replace(/\.$/, '');
+    if(/^#[0-9a-f]{6}$/.test(c)) return c;
+    c = c.replace('gray', 'grey');
+    return SWATCHES.some(x => x[0] === c) ? c : '';
+  };
+  const colours = val => (val || '').split(',').map(colour).filter(Boolean);
+  const words = val => /^(none|n\/a|nothing|-)?\.?$/i.test((val || '').trim()) ? '' : val.trim();
+
+  const g = norm((a.GENRE || '').split(/[=(,]/)[0]);
+  const genre = GENRES.find(x => norm(x[0]) === g || norm(x[1]) === g);
+  if(genre){ $('#genre').value = genre[0]; applyGenre(); } else skipped.push('genre');
+
+  const style = find(STYLES, a.STYLE);
+  if(style) pickStyle(style, true); else skipped.push('style');
+  const look = find(TITLE_LOOKS, a.TITLE_LOOK);
+  if(look) pickLook(look); else skipped.push('title look');
+
+  const pal = colours(a.PALETTE);
+  pal.filter(c => c[0] === '#').forEach(c => PAL.addHex(c));
+  if(pal.length) PAL.set(pal); else skipped.push('colours');
+  const tc = colours(a.TEXT_COLOUR).slice(0, 1);
+  tc.filter(c => c[0] === '#').forEach(c => TXT.addHex(c));
+  if(tc.length) TXT.set(tc); else skipped.push('text colour');
+
+  $('#object').value = words(a.OBJECT);
+  $('#extra').value = words(a.NOTES);
+  $('#avoid').value = words(a.AVOID);
+  if(/^(yes|no)\b/i.test(a.PEOPLE || '')) $('#faces').checked = /^no/i.test(a.PEOPLE);
+
+  markMoods();
+  build();
+  say('Prompt ready \u2713' + (skipped.length ? " Couldn't read: " + skipped.join(', ') + '.' : ''));
+  $('#prompt').closest('.out').scrollIntoView({behavior:'smooth', block:'start'});
+  return true;
+}
+$('#pasteA').addEventListener('click', async () => {
+  const box = $('#pasteT');
+  let text = '';
+  try{ text = await navigator.clipboard.readText(); }catch(e){}
+  if(text && applyAnswers(text)){ box.hidden = true; return; }
+  box.hidden = false; box.focus();
+  if(!text) $('#pasteNote').textContent = 'Paste into the box.';
+});
+$('#pasteT').addEventListener('input', e => {
+  if(applyAnswers(e.target.value)){ e.target.value = ''; e.target.hidden = true; }
+});
 
 takeFromHash();
 addEventListener('hashchange', takeFromHash);
