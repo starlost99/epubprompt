@@ -3001,19 +3001,24 @@ addEventListener('hashchange', takeCoverHash);
 // the prompt to give Claude along with a fic's PDF; built from this page's own styles so it never goes out of date
 function claudePrompt(){
   const keys = Object.keys(STYLES).filter(k => !STYLES[k].auto && k !== 'claude_custom');
-  const styleList = keys.map(k => k + ' = ' + STYLES[k].label + ': ' + (STYLES[k].desc || '').replace(/\s+/g, ' ').slice(0, 90)).join('\n');
+  const styleList = keys.map(k => k + ' = ' + STYLES[k].label + ': ' + (STYLES[k].desc || '').replace(/\s+/g, ' ').trim()).join('\n');
   const looks = Object.keys(TITLE_LOOKS).filter(k => !TITLE_LOOKS[k].auto).map(k => k + ' = ' + TITLE_LOOKS[k].label).join('; ');
   const ex = STYLES.gapmugs, exo = {label:ex.label, desc:ex.desc, comp:ex.comp, pal:ex.pal, tp:ex.tp, short:ex.short, no:ex.no};
   return [
-    "I've attached the PDF of a fanfiction. I want a book cover for it. Read it properly (the first page usually lists the title, author, fandom, tags and summary) and get a feel for its tone, setting, recurring images and emotional shape.",
+    "I've attached the PDF of a fanfiction. I want a book cover for it. Read the WHOLE fic from start to finish. The first page usually lists the title, author, fandom, tags and summary, but do not stop there: the tags and summary are only a hint, and the real tone, genre, setting, humour and emotional shape only show up when you read the story itself.",
     "",
-    "Then choose how it should look, and reply with ONE JSON object and nothing else: no explanation, no code fences.",
+    "Then choose the cover's style, and reply with ONE JSON object and nothing else: no explanation, no code fences.",
     "",
-    "How to choose:",
+    "How to choose the style (this is the most important decision):",
+    "- The style list at the bottom is your main guide. Each entry describes what the style looks like and what kind of story suits it. Once you have read the whole fic, go down the list and compare the fic against EVERY description: its genre, tone, era, setting, humour and mood.",
+    "- Choose the ONE style whose description matches the fic best overall. Judge by the description text itself, not by how pretty or popular the style's name sounds, and not by its position in the list. Every entry is equally available, so do not fall back on the same few safe styles.",
+    "- Match the whole fic, not one detail. A single object or scene in the story is not a reason to pick a style; the style should fit how the fic as a whole feels.",
+    "- Only if, after checking every description, none is a genuine match, invent a new style (set \"style\" to \"custom\" and fill in \"custom\"). This is a last resort, not a way to skip the list.",
+    "",
+    "How to choose the picture (after the style is settled):",
     "- Take the idea from the mood, the setting or one quiet symbol in the story, never from a plot event. No spoilers: no twists, deaths, endings or explicit content.",
     "- No people or faces. One calm focal object, place or shape, uncluttered, with room for the title.",
-    "- Pick the ONE style from the list below that fits best. If none of them clearly fits, invent a new style instead (set \"style\" to \"custom\" and fill in \"custom\"). Invent when the story has a distinctive central image or conceit that a ready-made style would flatten. Otherwise use a listed one.",
-    "- The object should be the least obvious thing that still fits the title and mood.",
+    "- The object should be the least obvious thing that still fits the title and mood, and it must work inside the chosen style.",
     "",
     "JSON fields:",
     '"title", "author", "fandom": as on the first page.',
@@ -3027,9 +3032,9 @@ function claudePrompt(){
     '"object": the single focal object or scene, in a few words.',
     '"extra": one sentence of extra direction (light, mood, how empty it should be).',
     '"avoid": a few things to keep out of the picture.',
-    '"why": one sentence on why this style fits this fic.',
+    '"why": one or two sentences on which parts of the chosen style\'s description match this fic.',
     "",
-    "Styles to choose from (key = name: what it looks like):",
+    "Styles to choose from (key = name: what it looks like). Compare the fic against each description:",
     styleList,
     "",
     "Title looks are the lettering and are chosen separately from the style."
