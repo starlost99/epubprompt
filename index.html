@@ -1229,7 +1229,7 @@ function fillSection(id, keys){
 function renderInfo(){
   const k = $('#style').value, st = STYLES[k], n = NOTES[k] || {}, i = INFO[k], L = n.imgs || [];
   $('#styleInfo').innerHTML =
-    `<p class="sdesc"><b>${esc(st.label)}.</b>${i ? ` <b>Good for:</b> ${esc(i[0])} <b>Expect:</b> ${esc(i[1])}` : ''}${SUG.includes(k) ? ' <b>★ Matches this fic.</b>' : ''}</p>` +
+    `<p class="sdesc"><b>${esc(st.label)}.</b>${i ? ` <b>Good for:</b> ${esc(i[0])} <b>Expect:</b> ${esc(i[1])}` : ''}${sugNote(k)}</p>` +
     `<div class="mine"><span><b>My results:</b></span>` +
     `<button type="button" class="heart" data-a="heart" aria-pressed="${n.r>0}">${n.r>0 ? '❤️ Liked' : '🤍 Like'}</button>` +
     `<input type="text" class="mynote" data-a="note" placeholder="Note: what I got, what to change" aria-label="My note for this style" maxlength="200">` +
@@ -1455,28 +1455,167 @@ const SUGFREQ = {};
 SUGRULES.forEach(([, keys]) => keys.forEach(k => { SUGFREQ[k] = (SUGFREQ[k] || 0) + 1; }));
 // distinct whole-word hits (so "glove" doesn't count as "love", and a repeated word counts once)
 const sugHits = (re, text) => new Set((text.match(new RegExp('\\b(?:' + re.source + ')', 'g')) || [])).size;
-function suggestStyles(){
-  // what you typed as the main object counts most, then the title, then summary, then tags; fandom barely counts
-  const FIELDS = [['object', 4], ['title', 3], ['summary', 1.5], ['tags', 1], ['fandom', 0.3]];
-  const texts = FIELDS.map(([id, w]) => [($('#'+id).value || '').toLowerCase(), w]);
-  const score = {};
-  SUGRULES.forEach(([re, keys]) => {
-    let n = 0;
-    texts.forEach(([t, w]) => { if(t) n += w * Math.min(sugHits(re, t), 2); });
-    if(!n) return;
-    keys.forEach((k, i) => { score[k] = (score[k] || 0) + n * (keys.length - i) / Math.sqrt(SUGFREQ[k] || 1); });
+// ---- Recommendation engine ----
+// Every style is scored against the fic using its own "Good for / Expect" text (so what you read in the
+// style description is what gets matched), the genre, and the older keyword rules. Words that show up in
+// lots of descriptions count for less, styles that every genre lists get dampened, and the final picks are
+// spread across different families so you don't get five near-identical looks.
+const REC = {d:null};
+const REC_STOP = new Set(('a an and the of or to in on for with without at by from as is are be it its this that these those fics fic story stories ' +
+  'anything something where when who whose your you one more very quite little any all each into out up about over than so not no too just also can will would could should may might ' +
+  'have has had like good great best lots lot way make makes made get gets such other another still even much many most both between look looks feel feels want ' +
+  'reliable safe hit miss expect style styles cover covers image real used use uses using often usually especially instantly nothing').split(' '));
+const REC_SYN = {cozy:'cosy', colour:'color', coloured:'color', humor:'humour', romantic:'romance', angsty:'angst', haunted:'haunt', haunting:'haunt', ghostly:'ghost', ghosts:'ghost', mysteries:'mystery', mysterious:'mystery', friendship:'friend', friends:'friend', gothic:'goth', victorian:'victoria', mourning:'grief', grieving:'grief'};
+const REC_PHOTO = new Set(['sunlit','cinematic','macro','flatlay','nightwindow','condensation','lightleak','spirit','polaroid','cctv','viewfinder','videocall','gaphands','gapmugs']);
+const REC_GENERIC = ['sunlit','gouache','line','flatlay','impressionist','dreamsky','still','flat'];
+const REC_FAMS = ['goth','wit','page','dig','sci','art','aes'];
+function recStem(w){
+  w = REC_SYN[w] || w;
+  if(/ies$/.test(w) && w.length > 4) w = w.slice(0, -3) + 'y';
+  else if(/(ing|ed)$/.test(w) && w.length >= 8) w = w.replace(/(ing|ed)$/, '');
+  else if(/s$/.test(w) && !/(ss|us|is)$/.test(w) && w.length > 3) w = w.slice(0, -1);
+  return REC_SYN[w] || w;
+}
+// words and two-word phrases (phrases never run across a comma or full stop, so tag boundaries stay clean)
+function recTokens(text){
+  const out = [];
+  String(text || '').toLowerCase().replace(/[\u2019']/g, '').split(/[,.;:!?()"\u201c\u201d\n]+/).forEach(seg => {
+    const raw = (seg.match(/[a-z0-9]+/g) || []).map(w => (w.length > 1 && !REC_STOP.has(w)) ? {s: recStem(w), w} : null);
+    raw.forEach((t, i) => { if(!t) return; out.push(t); const n = raw[i + 1]; if(n) out.push({s: t.s + '_' + n.s, w: t.w + ' ' + n.w}); });
   });
-  try{ // the genre (chosen, else detected from the tags) pulls its own styles up, so the two always agree
-    const sel = genreObj();
-    const lead = sel ? [[sel, 8]] : genreRank().slice(0, 2);
-    lead.forEach(([g, sc]) => {
-      const list = g[4].filter(k => STYLES[k]);
-      list.forEach((k, i) => { score[k] = (score[k] || 0) + Math.min(sc, 8) / 2 * (list.length - i) / list.length * 1.5; });
+  return out;
+}
+function recBuild(){
+  const keys = Object.keys(STYLES).filter(k => !STYLES[k].auto && INFO[k]);
+  const docs = {}, df = {}, good = {};
+  keys.forEach(k => {
+    const m = new Map();
+    const add = (text, w) => recTokens(text).forEach(t => { const x = w * (t.s.indexOf('_') > -1 ? 1.6 : 1); if(x > (m.get(t.s) || 0)) m.set(t.s, x); });
+    add(INFO[k][0], 1); add(INFO[k][1], 0.3); add(STYLES[k].label, 0.4);
+    docs[k] = m; good[k] = String(INFO[k][0]).toLowerCase();
+    m.forEach((_, t) => { df[t] = (df[t] || 0) + 1; });
+  });
+  const N = keys.length, idf = t => Math.log((N + 1) / ((df[t] || 0) + 0.5));
+  const norm = {}, fam = {}, pop = {}, aff = {};
+  keys.forEach(k => {
+    let sum = 0; docs[k].forEach((w, t) => { sum += Math.pow(w * idf(t), 2); }); norm[k] = Math.sqrt(sum) || 1;
+    fam[k] = REC_FAMS.find(f => STYLES[k][f]) || 'modern';
+  });
+  GENRES.forEach(g => g[4].forEach(k => { pop[k] = (pop[k] || 0) + 1; }));
+  // how much each style's own description talks about each genre
+  GENRES.forEach(g => {
+    const nm = GENRE_NAMES[g[0]]; aff[g[0]] = {};
+    keys.forEach(k => { const a = Math.min(2, sugHits(g[3], good[k])) + (nm ? Math.min(2, sugHits(nm, good[k])) : 0); if(a) aff[g[0]][k] = a; });
+  });
+  return {keys, docs, idf, norm, fam, pop, aff};
+}
+// what the fic says, weighted by how telling each field is (tags and title are the best signal)
+function recQuery(){
+  const val = id => { const el = $('#' + id); return el ? String(el.value || '').toLowerCase() : ''; };
+  const FIELDS = [['object', 4], ['title', 3], ['tags', 2], ['summary', 1.2], ['fandom', 0.15]], q = new Map();
+  FIELDS.forEach(([id, w]) => {
+    const seen = {};
+    recTokens(val(id)).forEach(t => {
+      seen[t.s] = (seen[t.s] || 0) + 1; if(seen[t.s] > 2) return;
+      const x = w * (t.s.indexOf('_') > -1 ? 1.6 : 1), c = q.get(t.s);
+      if(c) c.w += x; else q.set(t.s, {w: x, surf: t.w});
     });
-  }catch(e){}
-  const next = Object.keys(score).filter(k => STYLES[k]).sort((a, b) => score[b] - score[a]).slice(0, 5);
+  });
+  return q;
+}
+// opts: focus (a genre to lean on), onlyGenre, filter(k), soft(k) (gentle penalty), jitter, mine, liked
+function rankStyles(o){
+  o = o || {};
+  if(!REC.d) REC.d = recBuild();
+  const R = REC.d, sel = genreObj(), ranked = o.onlyGenre ? [] : genreRank(), top = ranked.length ? ranked[0][1] : 0;
+  const conf = Math.max(0.35, Math.min(1, top / 8));
+  let gw = [];
+  if(o.onlyGenre){ if(o.focus) gw.push([o.focus, 1]); }
+  else {
+    if(o.focus) gw.push([o.focus, 1.2]);
+    if(sel && sel !== o.focus) gw.push([sel, o.focus ? 0.5 : 1.2]);
+    ranked.slice(0, 3).forEach(([g, sc]) => { if(!gw.some(x => x[0] === g)) gw.push([g, (sel || o.focus ? 0.4 : 1) * conf * Math.max(0.3, sc / top)]); });
+  }
+  const cur = (g, k) => { const i = g[4].indexOf(k); return i < 0 ? 0 : 0.8 + (i < 6 ? 0.4 : 0); };
+  const q = o.onlyGenre ? new Map() : recQuery(), T = {}, G = {}, Rr = {}, why = {};
+  R.keys.forEach(k => {
+    if(o.filter && !o.filter(k)) return;
+    let t = 0; const hits = [], gl = [];
+    q.forEach((qq, tok) => { const d = R.docs[k].get(tok); if(d){ const v = qq.w * d * R.idf(tok); t += v; hits.push([v, qq.surf]); } });
+    T[k] = t / Math.sqrt(R.norm[k]);
+    let gs = 0;
+    gw.forEach(([g, w]) => { const a = (R.aff[g[0]][k] || 0) + cur(g, k); if(a){ gs += w * a; if(w >= 0.4) gl.push([w * a, g[1].toLowerCase()]); } });
+    G[k] = gs; why[k] = {hits, gl};
+  });
+  if(!o.onlyGenre){ // the older keyword rules still count, but for less, and the styles they over-use are dampened harder
+    const FIELDS = [['object', 4], ['title', 3], ['tags', 2], ['summary', 1.2], ['fandom', 0.15]];
+    const texts = FIELDS.map(([id, w]) => [($('#' + id).value || '').toLowerCase(), w]);
+    SUGRULES.forEach(([re, ks]) => {
+      let n = 0; texts.forEach(([t, w]) => { if(t) n += w * Math.min(sugHits(re, t), 2); });
+      if(!n) return;
+      ks.forEach((k, i) => { if(k in T) Rr[k] = (Rr[k] || 0) + n * (ks.length - i) / Math.pow(SUGFREQ[k] || 1, 0.75); });
+    });
+  }
+  const mx = obj => Math.max(1e-9, ...Object.keys(obj).map(k => obj[k]));
+  const mT = mx(T), mG = mx(G), mR = mx(Rr);
+  const noSig = !Object.keys(T).some(k => T[k] > 0 || G[k] > 0 || Rr[k] > 0);
+  if(noSig && o.needSignal) return [];
+  const out = [];
+  Object.keys(T).forEach(k => {
+    let s = noSig ? (REC_GENERIC.indexOf(k) > -1 ? 0.5 : 0.25)
+      : T[k] / mT + 1.3 * (G[k] || 0) / mG + 0.5 * (Rr[k] || 0) / mR;
+    s /= Math.sqrt(1 + 0.12 * (R.pop[k] || 0));
+    if(REC_PHOTO.has(k)) s *= 0.88;
+    if(o.soft && !o.soft(k)) s *= 0.6;
+    if(o.liked && NOTES[k] && NOTES[k].r > 0) s *= 1.08;
+    if(o.mine && NOTES[k] && NOTES[k].imgs && NOTES[k].imgs.length) s *= 1.5;
+    if(o.jitter) s = s * (1 + o.jitter * (Math.random() * 2 - 1)) + Math.random() * 0.04;
+    const w = why[k], words = w.hits.sort((a, b) => b[0] - a[0]).map(x => x[1]), gl = w.gl.sort((a, b) => b[0] - a[0]).map(x => x[1]);
+    const keep = [], flat = x => x.replace(/[^a-z]/g, '');
+    [...words.slice(0, 4), ...gl.slice(0, 2)].forEach(x => { const f = flat(x); if(f.length > 3 && !keep.some(y => flat(y).indexOf(f) > -1 || f.indexOf(flat(y)) > -1)) keep.push(x); });
+    out.push({k, score: s, fam: R.fam[k], why: keep.slice(0, 3)});
+  });
+  return out.sort((a, b) => b.score - a.score);
+}
+// best-first, but a family (gothic, screens, craft, painterly...) can only fill `cap` slots
+function recDiverse(list, n, cap){
+  cap = cap || 2;
+  const pool = list.slice(), out = [], used = {};
+  while(out.length < n && pool.length){
+    let bi = 0, bs = -1;
+    pool.forEach((x, i) => { const v = x.score * Math.pow(0.72, used[x.fam] || 0); if(v > bs){ bs = v; bi = i; } });
+    const x = pool.splice(bi, 1)[0];
+    if((used[x.fam] || 0) >= cap) continue;
+    used[x.fam] = (used[x.fam] || 0) + 1; out.push(x);
+  }
+  return out;
+}
+const recFam = k => (REC.d && REC.d.fam[k]) || 'modern';
+// styles that suit one genre, read from their descriptions (not just the short hand-picked list)
+function genreStyles(g, n){
+  if(!g) return [];
+  try{ return recDiverse(rankStyles({onlyGenre:true, focus:g}).filter(x => x.score > 0.05), n || 14, 3).map(x => x.k); }
+  catch(e){ return g[4].filter(k => STYLES[k]); }
+}
+let SUGWHY = {};
+const sugNote = k => SUG.includes(k) ? ' <b>\u2605 Matches this fic' + (SUGWHY[k] && SUGWHY[k].length ? ': ' + esc(SUGWHY[k].join(', ')) : '') + '.</b>' : '';
+function suggestStyles(){
+  let picks = [];
+  try{
+    const r = rankStyles({needSignal:true}), best = r.length ? r[0].score : 0;
+    if(best >= 0.15){
+      const ok = r.filter(x => x.score >= best * 0.3);
+      picks = recDiverse(ok, 5);
+      // a fic that is strongly one thing (say gothic) may fill more than two slots
+      if(picks.length < 5) ok.forEach(x => { if(picks.length < 5 && !picks.includes(x)) picks.push(x); });
+    }
+  }catch(e){ picks = []; }
+  const next = picks.map(x => x.k), why = {}; picks.forEach(x => { why[x.k] = x.why; });
   if(next.length && next.length < 5 && !next.includes('auto')) next.push('auto');
-  if(next.join() === SUG.join()) return;
+  if(next.join() === SUG.join() && JSON.stringify(why) === JSON.stringify(SUGWHY)) return;
+  const same = next.join() === SUG.join();
+  SUGWHY = why;
+  if(same){ renderInfo(); return; }
   SUG = next; fillSection('sugSec', SUG); refreshCards(); renderInfo();
 }
 fillSection('favSec', Object.keys(NOTES).filter(x => NOTES[x].r > 0 && STYLES[x]));
@@ -2448,7 +2587,7 @@ function genreHint(){
 }
 function applyGenre(){
   const g = genreObj(), sec = $('#genSec');
-  fillSection('genSec', g ? g[4].filter(k => STYLES[k]) : []);
+  fillSection('genSec', g ? genreStyles(g, 14) : []);
   if(g){ sec.querySelector('summary').firstChild.textContent = 'Fits ' + g[1]; sec.open = true; }
   refreshCards(); renderInfo(); build();
   $('#genNote').textContent = g ? 'Style ideas for this genre are at the top of the Style menu, and Surprise me stays within them.' : '';
@@ -2465,7 +2604,7 @@ $('#genHint').addEventListener('click', e => {
 const rollFrom = (list, cur) => { const pool = list.filter(x => x !== cur).length ? list.filter(x => x !== cur) : list; return pool[Math.floor(Math.random() * pool.length)]; };
 $('#surprise').addEventListener('click', () => {
   const gs = genreObj();
-  const st = rollFrom(gs ? gs[4].filter(k => STYLES[k]) : Object.keys(STYLES).filter(k => !STYLES[k].auto), $('#style').value);
+  const st = rollFrom(gs ? genreStyles(gs, 14) : Object.keys(STYLES).filter(k => !STYLES[k].auto), $('#style').value);
   const lk = rollFrom(Object.keys(TITLE_LOOKS).filter(k => !TITLE_LOOKS[k].auto), $('#titleLook').value);
   const cur = PAL.get(), md = rollFrom(gs ? MOODS.filter(m => gs[5].includes(m.n)) : MOODS, MOODS.find(m => sameSet(m.c, cur)));
   pickStyle(st, true);
@@ -2689,26 +2828,35 @@ function subsetCols(st, cols){
   return cols.filter((c, i) => keep.has(i));
 }
 function decideRun(){
-  const {pool} = decidePool(), usedSt = new Set(), usedMd = new Set();
+  const {pool} = decidePool(), usedSt = new Set(), usedMd = new Set(), usedFam = {};
+  if(DEC.n === 0 || !DEC.seen) DEC.seen = new Set();
   CONCEPTS = [0,1,2].map(j => {
     const n = DEC.n * 3 + j, p = pool[n % pool.length], g = p.g;
-    const all = Object.keys(STYLES).filter(k => !STYLES[k].auto);
-    const fits = (g ? g[4] : GENERIC_STYLES).filter(k => STYLES[k] && !STYLES[k].auto);
-    const own = k => PVMODE === 'mine' && NOTES[k] && NOTES[k].imgs && NOTES[k].imgs.length;
-    const lead = k => !PHOTO.has(k) || own(k);
-    const ok = k => !usedSt.has(k);
-    const pools = [fits.filter(k => ok(k) && lead(k)), fits.filter(ok), all.filter(k => ok(k) && lead(k)), all.filter(ok)];
-    const cand = pools.find(x => x.length), mine = cand.filter(own);
-    const pick = PVMODE === 'mine' && mine.length ? mine : cand;
-    const st = pick[n % pick.length];
+    // rank every style for this object's genre and the fic, with some randomness so Pick for me never repeats
+    let st, sw = [];
+    try{
+      const r = rankStyles({focus: g, soft: decOK, jitter: 0.2, mine: PVMODE === 'mine', liked: true}).filter(x => !usedSt.has(x.k));
+      const fresh = r.filter(x => !DEC.seen.has(x.k));
+      const cand = (fresh.length >= 3 ? fresh : r).map(x => ({x, v: x.score * Math.pow(0.7, usedFam[x.fam] || 0)})).sort((a, b) => b.v - a.v);
+      // weighted draw from the best few: strong matches win most often, but not every time
+      const pool8 = cand.slice(0, 8), vmax = pool8[0].v, wts = pool8.map(c => Math.exp((c.v - vmax) / 0.8));
+      let roll = Math.random() * wts.reduce((a, b) => a + b, 0), pi = 0;
+      while(pi < wts.length - 1 && roll > wts[pi]){ roll -= wts[pi]; pi++; }
+      const ch = pool8[pi].x;
+      st = ch.k; sw = ch.why; usedFam[ch.fam] = (usedFam[ch.fam] || 0) + 1;
+    }catch(e){
+      const all = Object.keys(STYLES).filter(k => !STYLES[k].auto && !usedSt.has(k));
+      st = all[Math.floor(Math.random() * all.length)];
+    }
     const names = g ? g[5] : ['Soft romance'];
     const text = ['title','tags'].map(id => ($('#'+id).value || '').toLowerCase()).join(' ');
     const hit = MOODS.map(m => [m, sugHits(m.k, text)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
     const moods = [...new Set([...names.map(x => MOODS.find(m => m.n === x)).filter(Boolean), ...hit, ...MOODS])].filter(m => !usedMd.has(m.n));
     const md = moods[DEC.n % Math.min(moods.length, 8)];
     usedSt.add(st); usedMd.add(md.n);
-    return {p, st, md, cols: subsetCols(st, md.c)};
+    return {p, st, md, sw, cols: subsetCols(st, md.c)};
   });
+  CONCEPTS.forEach(c => DEC.seen.add(c.st));
   CONCEPTS.sel = -1;
   drawConcepts();
   $('#decWhy').textContent = '';
@@ -2723,14 +2871,14 @@ function drawConcepts(){
 }
 $('#decOut').addEventListener('click', e => {
   const b = e.target.closest('.concept'); if(!b) return;
-  const {p, st, md, cols} = CONCEPTS[b.dataset.i];
+  const {p, st, md, sw, cols} = CONCEPTS[b.dataset.i];
   pickStyle(st, true);
   $('#object').value = p.obj;
   PAL.set(cols); markMoods();
   build();
   CONCEPTS.sel = +b.dataset.i;
   document.querySelectorAll('.concept').forEach(c => c.setAttribute('aria-pressed', String(c === b)));
-  $('#decWhy').textContent = 'Added to your prompt. ' + p.why;
+  $('#decWhy').textContent = 'Added to your prompt. ' + p.why + (sw && sw.length ? ' Style chosen for: ' + sw.join(', ') + '.' : '');
 });
 $('#decPv').addEventListener('click', togglePv);
 $('#decideBtn').addEventListener('click', () => { DEC.n = 0; decideRun(); });
