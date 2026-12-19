@@ -39,7 +39,7 @@ h1{font:600 clamp(1.6rem,4.6vw,2.4rem)/1.1 Unbounded,system-ui,sans-serif;margin
 .lede{max-width:56ch;color:var(--muted);margin:0}
 .top{margin-bottom:clamp(1.5rem,3.5vw,2.6rem)}
 .grid{display:grid;grid-template-columns:minmax(230px,280px) minmax(0,1fr);gap:clamp(22px,4vw,48px);align-items:start}
-@media (max-width:720px){.grid{grid-template-columns:1fr}.slot{max-width:250px;margin:0 auto}}
+@media (max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}.slot{max-width:250px;margin:0 auto}}
 
 /* the glossy cover-shaped drop slot */
 .slot{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
@@ -79,7 +79,7 @@ kbd{font:inherit;font-size:.85em;padding:.05rem .45rem;border:1px solid var(--ed
 .slot.filled .s{color:var(--coverInk,#fff);opacity:.88}
 @media (prefers-reduced-motion:reduce){.slot{transition:none}}
 
-.panel{display:grid;gap:1.1rem;min-width:0}
+.panel{display:grid;grid-template-columns:minmax(0,1fr);gap:1.1rem;min-width:0}
 .panel[hidden]{display:none}
 .hint{color:var(--muted);margin:0}
 .f{display:grid;gap:.35rem;font-weight:600;font-size:.92rem}
@@ -286,8 +286,8 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
 .decide .dbar small{color:var(--muted);flex:1 1 12rem}
 
 /* Browse all styles: one flat grid */
-.browse{display:flex;align-items:center;gap:.8rem;width:100%;text-align:left;padding:.75rem 1rem;border-radius:16px}
-.browse .bt{display:grid;gap:.1rem;min-width:0}
+.browse{display:flex;align-items:center;gap:.8rem;width:100%;max-width:100%;min-width:0;text-align:left;padding:.75rem 1rem;border-radius:16px}
+.browse .bt{display:grid;gap:.1rem;min-width:0;flex:1 1 0}
 .browse .bt b{font:700 1rem Figtree,system-ui,sans-serif;letter-spacing:-.01em}
 .browse .bt small{font-weight:500;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .browse .go{margin-left:auto;font-size:1.3rem;line-height:1}
@@ -304,7 +304,8 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
 .how b{font-weight:700}
 .how span{color:var(--muted);font-size:.92rem}
 .grid:has(#panel:not([hidden])) .how{display:none}
-.formcol,.result{display:grid;gap:1.1rem;min-width:0;align-content:start}
+.formcol,.result{display:grid;grid-template-columns:minmax(0,1fr);gap:1.1rem;min-width:0;align-content:start}
+.formcol>*,.result>*{min-width:0}
 .grp,.result .out{display:grid;gap:1.05rem;padding:clamp(16px,3vw,26px);border:1px solid var(--line);border-radius:20px;background:var(--panel);box-shadow:0 1px 2px var(--shadow)}
 .result .out{display:block;margin:0}
 .result .out:first-child{border-color:var(--edge);box-shadow:0 0 0 4px color-mix(in srgb,var(--btn1) 12%,transparent)}
