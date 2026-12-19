@@ -305,6 +305,38 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
   #prompt{min-height:min(22rem,42vh)}
 }
 .galhead .x,.galstage .nav{border-radius:999px}
+
+/* v2: style gallery up front, four tabs, prompt always in reach */
+main{max-width:1360px}
+.grp[hidden]{display:none}
+.tabs{position:sticky;top:.5rem;z-index:6;display:flex;gap:.3rem;padding:.35rem;border-radius:16px;background:color-mix(in srgb,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 8px 20px -16px var(--shadow)}
+.tabs .tab{flex:1;background:none;color:var(--muted);box-shadow:none;padding:.6rem .3rem;border-radius:11px;font-size:.93rem}
+.tabs .tab:hover{filter:none;color:var(--ink)}
+.tabs .tab[aria-selected=true],.tabs .tab[aria-selected=true]:hover{background:var(--btn2);color:var(--btn-ink)}
+.now{position:sticky;top:4.3rem;z-index:5;display:flex;align-items:center;gap:.8rem;padding:.45rem .9rem .45rem .5rem;border-radius:14px;background:var(--panel);border:1px solid var(--edge);box-shadow:0 10px 22px -16px var(--shadow);font-weight:700}
+.now small{display:block;font-weight:500;color:var(--muted);font-size:.78rem;line-height:1.2}
+.now #styleThumb svg,.now #styleThumb img{width:40px;height:64px}
+.menu{border:0;background:none;padding:0}
+#mSel{display:none}
+.mchips{display:flex;gap:.4rem;overflow-x:auto;padding:.1rem .1rem .5rem;scrollbar-width:thin}
+.mc{flex:none;white-space:nowrap;padding:.4rem .8rem}
+@media (min-width:720px){.mchips{flex-wrap:wrap;overflow:visible}}
+@media (min-width:561px){.menu .cards{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}}
+.card[aria-pressed=true]{box-shadow:0 0 0 2px var(--btn2)}
+.outhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.7rem}
+.outhead h2{margin:0}
+.outhead .f{display:flex;align-items:center;gap:.5rem;font-weight:500}
+.outhead select{width:auto;padding:.4rem .7rem}
+.dock{display:none}
+@media (max-width:1179px){
+  main{padding-bottom:5.5rem}
+  .dock{position:fixed;inset:auto 0 0 0;z-index:20;display:flex;align-items:center;gap:.8rem;padding:.6rem 1rem calc(.6rem + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--edge);box-shadow:0 -10px 24px -16px var(--shadow)}
+  .dock span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:.92rem}
+}
+@media (min-width:1180px){
+  .grid:has(#panel:not([hidden])){grid-template-columns:200px minmax(0,1fr)}
+  .panel{grid-template-columns:minmax(0,1fr) 340px}
+}
 </style>
 </head>
 <body>
@@ -382,113 +414,120 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
 
     <ol class="how" id="how">
       <li><b>Add the epub</b><span>Drop the file on the cover, or send it from AO3 with a bookmark.</span></li>
-      <li><b>Choose a look</b><span>Check what was read, then pick a style, colours and title treatment.</span></li>
+      <li><b>Pick a style</b><span>Browse the previews, then tweak colours and the title lettering.</span></li>
       <li><b>Copy the prompt</b><span>Paste it into your AI and ask for the cover.</span></li>
     </ol>
 
     <section class="panel" id="panel" hidden aria-label="Prompt settings">
       <div class="formcol">
-      <div class="grp" role="group" aria-labelledby="g1"><h2 class="gh" id="g1">About the fic</h2>
-      <p class="hint">Check what was read from the file and cut anything you don't want the AI to see. The prompt updates as you type.</p>
-      <div class="row">
-        <label class="f">Title <input type="text" id="title"></label>
-        <label class="f">Author <input type="text" id="author"></label>
-      </div>
-      <label class="f">Fandom <input type="text" id="fandom"></label>
-      <label class="f noart">Mood tags <small>Comma separated. Possible spoilers were held back; see below.</small>
-        <textarea id="tags" rows="3"></textarea></label>
-      <label class="f noart">Summary <small>Used for tone only, and only if ticked below.</small>
-        <textarea id="summary" rows="4"></textarea></label>
+      <nav class="tabs" id="tabs" role="tablist" aria-label="Cover settings">
+        <button type="button" class="tab" role="tab" data-t="style" aria-selected="true">Style</button>
+        <button type="button" class="tab" role="tab" data-t="look" aria-selected="false">Look</button>
+        <button type="button" class="tab" role="tab" data-t="fic" aria-selected="false">The fic</button>
+        <button type="button" class="tab" role="tab" data-t="more" aria-selected="false">Extras</button>
+      </nav>
 
-      </div>
-      <div class="grp" role="group" aria-labelledby="g2"><h2 class="gh" id="g2">Cover design</h2>
-      <details class="pk" id="imgBox">
-        <summary><span>Attaching an image to the AI?</span><span class="selTxt" id="imgModeSel">No image</span></summary>
-        <div class="pkBody checks">
-          <label><input type="radio" name="imgMode" value="none" checked> No image</label>
-          <label><input type="radio" name="imgMode" value="inspire"> <span><b>Inspiration:</b> match its look and feel, but make something new</span></label>
-          <label><input type="radio" name="imgMode" value="moodboard"> <span><b>Moodboard / collage:</b> ignore the grid, take only its palette, light and recurring elements, make one new image</span></label>
-          <label><input type="radio" name="imgMode" value="merge"> <span><b>Merge a collage into one scene:</b> combine a few of its tiles into a single composition</span></label>
-          <label><input type="radio" name="imgMode" value="artwork"> <span><b>Make a cover from it:</b> use the image as the artwork and add the title</span></label>
-          <label><input type="radio" name="imgMode" value="recreate"> <span><b>Recreate exactly:</b> same cover, only the title and author change</span></label>
+      <div class="grp" data-p="style">
+        <div class="now" id="styleBtn"><span id="styleThumb"></span><span><small>Your style</small><span id="styleName"></span></span><input type="hidden" id="style" value="auto"></div>
+        <div id="styleInfo" class="styleinfo noart" aria-live="polite"></div>
+        <div class="decide noart" id="decide">
+          <div class="dhead"><b>Can't decide?</b><small>Three ideas from this fic's tags and genre. Tap the one that feels right.</small>
+            <button type="button" id="decideBtn"><span aria-hidden="true">✨</span> Pick for me</button></div>
+          <div class="dres" id="decOut" hidden></div>
+          <div class="dbar" id="decBar" hidden><small id="decWhy" role="status" aria-live="polite"></small><button type="button" class="alt" id="decPv" aria-pressed="false"></button><button type="button" class="alt" id="decAgain">Three more</button></div>
         </div>
-      </details>
+        <div class="surp noart"><button type="button" class="chip" id="surprise"><span class="dice" aria-hidden="true">🎲</span>Surprise me</button><button type="button" class="chip" id="keepCombo" aria-label="Keep this style, colours and title look"><span aria-hidden="true">🤍</span>Keep this combo</button><small id="surpNote" aria-live="polite">Shuffles the style, colours and title look.</small></div>
+        <div class="combos noart" id="combos" hidden aria-label="My saved combos"></div>
+        <div class="surp gen noart"><label for="genre"><b>Genre</b></label><select id="genre" aria-label="Genre of the fic"></select><small id="genNote" aria-live="polite"></small></div>
+        <div class="surp gen noart" id="genHint" hidden><small style="flex:0 0 auto">Looks like:</small><span class="hc"></span></div>
+        <div id="styleMenu" class="menu noart"></div>
+      </div>
 
-      <div class="decide noart" id="decide">
-        <div class="dhead"><b>Can't decide?</b><small>Three ideas from this fic's tags and genre, drawn from every style. Tap the one that feels right.</small>
-          <button type="button" id="decideBtn"><span aria-hidden="true">✨</span> Pick for me</button></div>
-        <div class="dres" id="decOut" hidden></div>
-        <div class="dbar" id="decBar" hidden><small id="decWhy" role="status" aria-live="polite"></small><button type="button" class="alt" id="decPv" aria-pressed="false"></button><button type="button" class="alt" id="decAgain">Three more</button></div>
-      </div>
-      <div class="surp gen noart"><label for="genre"><b>Genre</b></label><select id="genre" aria-label="Genre of the fic"></select><small id="genNote" aria-live="polite"></small></div>
-      <div class="surp gen noart" id="genHint" hidden><small style="flex:0 0 auto">Looks like:</small><span class="hc"></span></div>
-      <div class="row">
-        <label class="f">Prompt for
-          <select id="format">
-            <option value="chat">A chat AI that makes images (full brief)</option>
-            <option value="image">An image model (short prompt)</option>
-          </select></label>
-        <div class="f noart"><span>Style</span><button type="button" id="styleBtn" class="pick" aria-expanded="false" aria-controls="styleMenu"><span id="styleThumb"></span><span id="styleName"></span></button><input type="hidden" id="style" value="auto"></div>
-      </div>
-      <div id="styleMenu" class="menu noart" hidden></div>
-      <div id="styleInfo" class="styleinfo noart" aria-live="polite"></div>
-      <div class="surp noart"><button type="button" class="chip" id="surprise"><span class="dice" aria-hidden="true">🎲</span>Surprise me</button><button type="button" class="chip" id="keepCombo" aria-label="Keep this style, colours and title look"><span aria-hidden="true">🤍</span>Keep this combo</button><small id="surpNote" aria-live="polite">Shuffles the style, colours and title look. Tap again for another.</small></div>
-      <div class="combos noart" id="combos" hidden aria-label="My saved combos"></div>
-      <details class="pk noart">
-        <summary><span>Colours</span><span class="selTxt" id="paletteSel"></span></summary>
-        <div class="pkBody">
-          <small>Optional. Pick up to 5, or leave empty to let the AI choose.</small>
-          <div class="fromPic"><button type="button" class="chip" id="picBtn"><span aria-hidden="true">🖼️</span>Colours from a picture</button><input type="file" id="picFile" accept="image/*" hidden aria-label="Choose a picture to take colours from"><small id="picNote" aria-live="polite"></small></div>
-          <div class="presets">
-            <small>Mood palettes <span id="sugNote"></span></small>
-            <select id="moodSel" aria-label="Palette group"></select>
-            <div class="chips" id="moodChips"></div>
+      <div class="grp" data-p="look" hidden>
+        <label class="f noart">Main object <small>Optional. Blank lets the AI choose.</small>
+          <input type="text" id="object" placeholder="e.g. a lighthouse"></label>
+        <details class="pk noart" open>
+          <summary><span>Colours</span><span class="selTxt" id="paletteSel"></span></summary>
+          <div class="pkBody">
+            <small>Optional. Pick up to 5, or leave empty to let the AI choose.</small>
+            <div class="fromPic"><button type="button" class="chip" id="picBtn"><span aria-hidden="true">🖼️</span>Colours from a picture</button><input type="file" id="picFile" accept="image/*" hidden aria-label="Choose a picture to take colours from"><small id="picNote" aria-live="polite"></small></div>
+            <div class="presets">
+              <small>Mood palettes <span id="sugNote"></span></small>
+              <select id="moodSel" aria-label="Palette group"></select>
+              <div class="chips" id="moodChips"></div>
+            </div>
+            <div class="swatches" id="paletteSw"></div>
+            <input type="hidden" id="palette">
           </div>
-          <div class="swatches" id="paletteSw"></div>
-          <input type="hidden" id="palette">
-        </div>
-      </details>
-      <details class="pk notxt" id="lookBox">
-        <summary><span>Title look</span><span class="selTxt" id="titleLookSel"></span></summary>
-        <div class="pkBody">
-          <small>Lettering style and where it sits. The AI picks the actual typeface. Add your own examples under the one you pick to see them here.</small>
-          <div class="lcards" id="lookCards"></div>
-          <div id="lookInfo" class="styleinfo" aria-live="polite"></div>
-          <input type="hidden" id="titleLook" value="auto">
-        </div>
-      </details>
-      <details class="pk notxt">
-        <summary><span>Text colour</span><span class="selTxt" id="textColorSel"></span></summary>
-        <div class="pkBody">
-          <small>Optional. Pick one, or leave empty to let the AI choose.</small>
-          <div class="swatches" id="textColorSw"></div>
-          <input type="hidden" id="textColor">
-        </div>
-      </details>
-      </div>
-      <div class="grp" role="group" aria-labelledby="g3"><h2 class="gh" id="g3">Details</h2>
-      <label class="f noart">Main object <small>Optional. Blank lets the AI choose.</small>
-        <input type="text" id="object" placeholder="e.g. a lighthouse"></label>
-      <label class="f">Notes and instructions <small>Optional. Anything else you want the AI to know or do, in your own words.</small>
-        <textarea id="extra" rows="3" placeholder="e.g. keep the middle very empty, soft morning light, make it feel quiet"></textarea></label>
-      <label class="f notxt">Avoid <small>Anything you keep getting that you don't want.</small>
-        <input type="text" id="avoid" placeholder="e.g. cassette tapes, pink background"></label>
-
-      <div class="checks">
-        <label><input type="checkbox" id="showTitle" checked> Put the title on the cover</label>
-        <label><input type="checkbox" id="showAuthor" checked> Add the author's name too</label>
-      </div>
-      <div class="checks noart">
-        <label><input type="checkbox" id="faces" checked> No people (objects and places only)</label>
-        <label><input type="checkbox" id="useSum"> Include the summary (tone only)</label>
-        <label><input type="checkbox" id="askFirst"> Ask me to pick the object first (the AI suggests 6 ideas)</label>
+        </details>
+        <details class="pk notxt" id="lookBox" open>
+          <summary><span>Title look</span><span class="selTxt" id="titleLookSel"></span></summary>
+          <div class="pkBody">
+            <small>Lettering style and where it sits. The AI picks the actual typeface. Add your own examples under the one you pick to see them here.</small>
+            <div class="lcards" id="lookCards"></div>
+            <div id="lookInfo" class="styleinfo" aria-live="polite"></div>
+            <input type="hidden" id="titleLook" value="auto">
+          </div>
+        </details>
+        <details class="pk notxt" open>
+          <summary><span>Text colour</span><span class="selTxt" id="textColorSel"></span></summary>
+          <div class="pkBody">
+            <small>Optional. Pick one, or leave empty to let the AI choose.</small>
+            <div class="swatches" id="textColorSw"></div>
+            <input type="hidden" id="textColor">
+          </div>
+        </details>
       </div>
 
+      <div class="grp" data-p="fic" hidden>
+        <p class="hint">Check what was read from the file and cut anything you don't want the AI to see. The prompt updates as you type.</p>
+        <div class="row">
+          <label class="f">Title <input type="text" id="title"></label>
+          <label class="f">Author <input type="text" id="author"></label>
+        </div>
+        <label class="f">Fandom <input type="text" id="fandom"></label>
+        <label class="f noart">Mood tags <small>Comma separated. Possible spoilers were held back; see below.</small>
+          <textarea id="tags" rows="3"></textarea></label>
+        <label class="f noart">Summary <small>Used for tone only, and only if ticked below.</small>
+          <textarea id="summary" rows="4"></textarea></label>
+        <div class="checks noart"><label><input type="checkbox" id="useSum"> Include the summary (tone only)</label></div>
+      </div>
+
+      <div class="grp" data-p="more" hidden>
+        <label class="f">Notes and instructions <small>Optional. Anything else you want the AI to know or do, in your own words.</small>
+          <textarea id="extra" rows="3" placeholder="e.g. keep the middle very empty, soft morning light, make it feel quiet"></textarea></label>
+        <label class="f notxt">Avoid <small>Anything you keep getting that you don't want.</small>
+          <input type="text" id="avoid" placeholder="e.g. cassette tapes, pink background"></label>
+        <div class="checks">
+          <label><input type="checkbox" id="showTitle" checked> Put the title on the cover</label>
+          <label><input type="checkbox" id="showAuthor" checked> Add the author's name too</label>
+        </div>
+        <div class="checks noart">
+          <label><input type="checkbox" id="faces" checked> No people (objects and places only)</label>
+          <label><input type="checkbox" id="askFirst"> Ask me to pick the object first (the AI suggests 6 ideas)</label>
+        </div>
+        <details class="pk" id="imgBox">
+          <summary><span>Attaching an image to the AI?</span><span class="selTxt" id="imgModeSel">No image</span></summary>
+          <div class="pkBody checks">
+            <label><input type="radio" name="imgMode" value="none" checked> No image</label>
+            <label><input type="radio" name="imgMode" value="inspire"> <span><b>Inspiration:</b> match its look and feel, but make something new</span></label>
+            <label><input type="radio" name="imgMode" value="moodboard"> <span><b>Moodboard / collage:</b> ignore the grid, take only its palette, light and recurring elements, make one new image</span></label>
+            <label><input type="radio" name="imgMode" value="merge"> <span><b>Merge a collage into one scene:</b> combine a few of its tiles into a single composition</span></label>
+            <label><input type="radio" name="imgMode" value="artwork"> <span><b>Make a cover from it:</b> use the image as the artwork and add the title</span></label>
+            <label><input type="radio" name="imgMode" value="recreate"> <span><b>Recreate exactly:</b> same cover, only the title and author change</span></label>
+          </div>
+        </details>
       </div>
       </div>
+
       <div class="result">
       <div class="out">
-        <h2>Your prompt</h2>
+        <div class="outhead"><h2>Your prompt</h2>
+          <label class="f">Prompt for
+            <select id="format">
+              <option value="chat">Chat AI (full brief)</option>
+              <option value="image">Image model (short)</option>
+            </select></label></div>
         <textarea id="prompt" readonly aria-label="Generated prompt"></textarea>
         <div class="bar">
           <button type="button" id="copy">Copy prompt</button>
@@ -519,6 +558,8 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
         <button type="button" id="newFic" class="alt">Start a new fic</button>
       </div>
       </div>
+
+      <div class="dock"><span id="dockName"></span><button type="button" id="dockCopy">Copy prompt</button></div>
     </section>
   </div>
   <p id="msg" role="status" aria-live="polite"></p>
@@ -1043,7 +1084,7 @@ Object.assign(PV, {
 const prev = k => `<svg viewBox="0 0 104 166" aria-hidden="true" focusable="false">${PV[k]}</svg>`;
 const E = Object.entries(STYLES);
 const grp = (label, list, open, id) => `<details class="sec"${id ? ` id="${id}" hidden` : ''}><summary>${label}<small>${list.length || ''}</small></summary><div class="cards"${id ? ` id="${id}Cards"` : ''}>${list.map(([k,o]) => `<button type="button" class="card" data-k="${k}" aria-pressed="false"></button>`).join('')}</div></details>`;
-$('#styleMenu').innerHTML = grp('Suggested for this fic', [], true, 'sugSec') + grp('Your favourites', [], true, 'favSec') + grp('Not sure?', E.filter(([,o]) => o.auto), true) + grp('Gothic horror', E.filter(([,o]) => o.goth), true) + grp('Modern and minimal', E.filter(([,o]) => !o.art && !o.auto && !o.aes && !o.goth && !o.wit && !o.page && !o.sci && !o.dig)) + grp('Screens and digital', E.filter(([,o]) => o.dig)) + grp('Sci-fi and space', E.filter(([,o]) => o.sci)) + grp('Witty and weird', E.filter(([,o]) => o.wit)) + grp('Diaries and lists', E.filter(([,o]) => o.page)) + grp('Aesthetic and moody', E.filter(([,o]) => o.aes)) + grp('Artistic and painterly', E.filter(([,o]) => o.art)) + '<p class="hint">Previews are rough sketches of each look. The AI will make something more polished. Add covers you made with a style (below the style button) and a small camera appears on its preview. Tap the camera to see all of yours.</p>';
+$('#styleMenu').innerHTML = grp('Suggested for this fic', [], true, 'sugSec') + grp('Your favourites', [], true, 'favSec') + grp('Not sure?', E.filter(([,o]) => o.auto), true) + grp('Gothic horror', E.filter(([,o]) => o.goth), true) + grp('Modern and minimal', E.filter(([,o]) => !o.art && !o.auto && !o.aes && !o.goth && !o.wit && !o.page && !o.sci && !o.dig)) + grp('Screens and digital', E.filter(([,o]) => o.dig)) + grp('Sci-fi and space', E.filter(([,o]) => o.sci)) + grp('Witty and weird', E.filter(([,o]) => o.wit)) + grp('Diaries and lists', E.filter(([,o]) => o.page)) + grp('Aesthetic and moody', E.filter(([,o]) => o.aes)) + grp('Artistic and painterly', E.filter(([,o]) => o.art)) + '<p class="hint">Previews are rough sketches of each look. The AI will make something more polished. Add covers you made with a style (under your selected style) and a small camera appears on its preview. Tap the camera to see all of yours.</p>';
 
 // ---- what each style is good for, your own notes, and suggestions for this fic
 const INFO = {
@@ -1619,8 +1660,7 @@ function suggestStyles(){
   SUG = next; fillSection('sugSec', SUG); refreshCards(); renderInfo();
 }
 fillSection('favSec', Object.keys(NOTES).filter(x => NOTES[x].r > 0 && STYLES[x]));
-function toggleMenu(open){ const m=$('#styleMenu'); m.hidden = !open;
-  $('#styleBtn').setAttribute('aria-expanded', String(open)); }
+function toggleMenu(){ $('#styleMenu').hidden = false; }
 function pickStyle(k, quiet){
   $('#style').value = k;
   $('#styleThumb').innerHTML = thumb(k);
@@ -1638,7 +1678,7 @@ function keepPos(el, fn){
   if(d) window.scrollBy(0, d);
 }
 $('#styleBtn').addEventListener('click', () => keepPos($('#styleBtn'), () => toggleMenu($('#styleMenu').hidden)));
-$('#styleMenu').addEventListener('click', e => { const f = e.target.closest('[data-flip]'); if(f){ galOpen(f.closest('.card').dataset.k, -1, f); return; } const c = e.target.closest('.card'); if(!c) return; keepPos($('#styleBtn'), () => { pickStyle(c.dataset.k); toggleMenu(false); }); $('#styleBtn').focus({preventScroll:true}); });
+$('#styleMenu').addEventListener('click', e => { const f = e.target.closest('[data-flip]'); if(f){ galOpen(f.closest('.card').dataset.k, -1, f); return; } const c = e.target.closest('.card'); if(!c) return; const k = c.dataset.k, y = c.getBoundingClientRect().top; pickStyle(k); const c2 = [...$('#styleMenu').querySelectorAll('.card')].find(x => x.dataset.k === k && x.offsetParent); if(c2){ const d = c2.getBoundingClientRect().top - y; if(d) window.scrollBy(0, d); } });
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && galEl.hidden && !$('#styleMenu').hidden){ keepPos($('#styleBtn'), () => toggleMenu(false)); $('#styleBtn').focus({preventScroll:true}); } });
 refreshCards();
 pickStyle('auto', true);
@@ -1840,6 +1880,7 @@ function load(b){
   $('#slotS').textContent = b.author || 'Choose another file';
   $('#drop').classList.add('filled');
   $('#panel').hidden = false;
+  if(window.showTab) showTab('style');
   syncEpub();
   build();
 }
@@ -2887,7 +2928,7 @@ $('#decAgain').addEventListener('click', () => { DEC.n++; decideRun(); });
 // ---- style menu: one category at a time, with search ----
 const MENU = {tab:'', q:'', gen:'', manual:false};
 const menuEl = $('#styleMenu');
-menuEl.insertAdjacentHTML('afterbegin', '<div class="mtabs" id="mTabs"><select id="mSel" aria-label="Style group"></select><input type="text" id="mSearch" inputmode="search" autocomplete="off" placeholder="Search all styles" aria-label="Search all styles"></div>');
+menuEl.insertAdjacentHTML('afterbegin', '<div class="mtabs" id="mTabs"><div class="mchips" id="mChips" role="group" aria-label="Style groups"></div><select id="mSel" aria-label="Style group"></select><input type="text" id="mSearch" inputmode="search" autocomplete="off" placeholder="Search all styles" aria-label="Search all styles"></div>');
 function menuSync(){
   const secs = [...menuEl.querySelectorAll('.sec')];
   secs.forEach((sc, i) => { if(!sc.dataset.t) sc.dataset.t = sc.id || 'g' + i; });
@@ -2896,7 +2937,7 @@ function menuSync(){
   if(gv !== MENU.gen){ MENU.gen = gv; if(gv && !$('#genSec').hidden){ MENU.tab = 'genSec'; MENU.manual = false; } }
   if(!MENU.manual){
     // until you pick a tab yourself: this genre's styles, else the ones suggested for the fic, else the first group
-    const d = live.find(sc => sc.id === 'genSec') || live.find(sc => sc.id === 'sugSec') || live.find(sc => sc.querySelector('.card') && !sc.querySelector('[data-k=auto]')) || live[0];
+    const d = live.find(sc => sc.id === 'genSec') || live.find(sc => sc.id === 'sugSec');
     MENU.tab = d ? d.dataset.t : 'all';
   } else if(MENU.tab !== 'all' && !live.some(sc => sc.dataset.t === MENU.tab)) MENU.manual = false;
   const lab = sc => sc.querySelector('summary').firstChild.textContent.trim().replace(/ for this fic$/, '');
@@ -2926,6 +2967,7 @@ function menuSync(){
   let none = menuEl.querySelector('.mnone');
   if(q && !any){ if(!none){ none = document.createElement('p'); none.className = 'mnone'; none.textContent = 'No styles match that.'; menuEl.appendChild(none); } }
   else if(none) none.remove();
+  chipSync();
 }
 $('#mSel').addEventListener('change', e => { MENU.tab = e.target.value; MENU.manual = true; MENU.q = ''; $('#mSearch').value = ''; menuSync(); });
 $('#mSearch').addEventListener('input', e => { MENU.q = e.target.value; menuSync(); });
@@ -3045,6 +3087,28 @@ $('#clCopy').addEventListener('click', async () => {
   b.textContent = ok ? 'Copied \u2713' : "Couldn't copy";
   setTimeout(() => b.textContent = 'Copy the prompt for Claude', 2500);
 });
+
+// ---- v2: tabs, style-group chips, mobile copy bar ----
+function chipSync(){
+  const sel = $('#mSel'), box = $('#mChips'), q = MENU.q.trim();
+  const h = [...sel.options].map(o => '<button type="button" class="chip mc" data-v="' + o.value + '" aria-pressed="' + (!q && o.value === sel.value) + '">' + o.textContent + '</button>').join('');
+  const sig = h + '|' + q; if(box.dataset.h !== sig){ box.dataset.h = sig; box.innerHTML = h; }
+}
+$('#mChips').addEventListener('click', e => { const b = e.target.closest('.mc'); if(!b) return; const s = $('#mSel'); s.value = b.dataset.v; s.dispatchEvent(new Event('change')); });
+chipSync();
+const TABS = [...document.querySelectorAll('#tabs .tab')], TPANES = [...document.querySelectorAll('[data-p]')];
+function showTab(t){
+  TABS.forEach(b => { const on = b.dataset.t === t; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+  TPANES.forEach(p => { p.hidden = p.dataset.p !== t; });
+}
+TABS.forEach((b, i) => {
+  b.addEventListener('click', () => showTab(b.dataset.t));
+  b.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if(!d) return; const n = TABS[(i + d + TABS.length) % TABS.length]; n.focus(); showTab(n.dataset.t); e.preventDefault(); });
+});
+showTab('style');
+const dockSync = () => { $('#dockName').textContent = $('#styleName').textContent; };
+new MutationObserver(dockSync).observe($('#styleName'), {childList:true, characterData:true, subtree:true}); dockSync();
+$('#dockCopy').addEventListener('click', () => { $('#copy').click(); const b = $('#dockCopy'); b.textContent = 'Copied \u2713'; setTimeout(() => b.textContent = 'Copy prompt', 2000); });
 </script>
 </body>
 </html>
