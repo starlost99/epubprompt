@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cover prompt maker</title>
+<title>Cover Studio · EPUB Prompt Maker</title>
 <meta name="description" content="Upload a fic's epub, or send it from AO3 with a bookmark, and get a prompt for an AI to make a non-spoilery cover. Runs in your browser; the file never leaves your device.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -320,13 +320,45 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
   #prompt{min-height:min(22rem,42vh)}
 }
 .galhead .x,.galstage .nav{border-radius:999px}
+.top .studio-edition{color:var(--muted);font-size:.76rem;letter-spacing:.18em;text-transform:uppercase;font-weight:700;margin-bottom:.6rem}
+.studio-box{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:1rem;min-width:0}
+.studio-box h2{margin:0 0 .45rem}
+.studio-box p{margin:.35rem 0 .75rem}
+.studio-box summary{cursor:pointer;font-weight:700;padding:.2rem 0;min-height:44px;display:list-item;align-content:center}
+.studio-box .bar{flex-wrap:wrap;gap:.45rem}
+.studio-box button,.studio-box select,#manualFic{min-height:44px}
+.studio-box button:disabled{opacity:.55;cursor:not-allowed}
+.studio-status{font-size:.85rem;color:var(--muted);min-height:1.2em;overflow-wrap:anywhere}
+.studio-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:.75rem 0}
+.studio-card{background:var(--field);border:1px solid var(--line);border-radius:.7rem;min-width:0;padding:.65rem;overflow-wrap:anywhere;font-size:.86rem}
+.studio-card h3{margin:0 0 .25rem;font-size:.9rem}
+.studio-swatches{display:flex;gap:.23rem;margin:.35rem 0}
+.studio-swatches i{width:1rem;height:1rem;border-radius:50%;border:1px solid var(--edge)}
+.studio-previews{display:flex;align-items:flex-end;justify-content:center;gap:1rem;margin:1rem 0}
+.studio-previews figure{margin:0;text-align:center;min-width:0}
+.studio-previews figcaption{font-size:.8rem;color:var(--muted);margin-top:.35rem}
+.studio-previews canvas{display:block;width:100%;height:auto;border-radius:.25rem;box-shadow:0 4px 15px var(--shadow)}
+.studio-previews figure:first-child{width:min(65%,180px)}
+.studio-previews figure:last-child{width:58px}
+.studio-rev{display:grid;gap:.6rem;margin-top:.7rem}
+.studio-rev label,.studio-fit{display:grid;gap:.35rem}
+#studioShelf{margin-top:.8rem}
+#manualFic{width:100%;margin-top:.7rem}
+.studio-rev textarea{min-height:5rem}
+#studioDrafts{width:100%;margin:.5rem 0}
+#prompt{scroll-margin:1rem}
+@media (max-width:560px){
+  input[type=text],textarea,select{font-size:16px!important}
+  #panel .bar button{min-height:44px}
+}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturCook:wght@700&amp;display=swap" rel="stylesheet">
 </head>
 <body>
 <main>
   <header class="top">
-  <h1>Cover prompt maker</h1>
-  <p class="lede">Drop in a fic's epub, or send it straight from AO3 with a bookmark, and get a prompt that asks an AI for a cover with the mood and none of the plot. Nothing leaves your device.</p>
+  <div class="studio-edition">EPUB prompt maker · Studio edition</div><h1>Cover Studio</h1>
+  <p class="lede">Drop in a fic's epub, or send it straight from AO3 with a bookmark, and get a prompt that asks an AI for a cover with the mood and none of the plot. Books and images are processed in this browser.</p>
   </header>
 
   <div class="grid">
@@ -336,7 +368,21 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
       <span class="t" id="slotT">Drop an .epub here</span>
       <span class="s" id="slotS">or tap to choose one</span>
     </label>
-    <details class="pk bm" id="bm">
+        <button class="alt" type="button" id="manualFic">Start without an EPUB</button>
+    <details class="studio-box" id="studioShelf">
+      <summary>Saved projects</summary>
+      <p class="hint">Keep up to 20 cover briefs in this browser. EPUBs and images aren't saved here.</p>
+      <label class="studio-fit">Project <select id="studioDrafts"></select></label>
+      <div class="bar">
+        <button type="button" class="chip" id="studioLoad">Open</button>
+        <button type="button" class="chip" id="studioDelete">Delete</button>
+        <button type="button" class="chip" id="studioBackup">Export</button>
+        <button type="button" class="chip" id="studioImport">Import</button>
+        <input type="file" id="studioImportFile" accept=".json,application/json" hidden aria-label="Import a project">
+      </div>
+      <p class="studio-status" id="studioShelfStatus" role="status"></p>
+    </details>
+<details class="pk bm" id="bm">
       <summary><span>Open from AO3 with a bookmark</span></summary>
       <div class="pkBody">
         <small>Set it up once. After that, one tap on any fic on AO3 sends it here, even locked ones.</small>
@@ -511,6 +557,55 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem}
           <button type="button" id="openGpt" class="alt">Open ChatGPT</button>
           <span id="note"></span>
         </div>
+      </div>
+
+      <div class="studio-box" aria-label="Cover workbench">
+        <h2>Cover workbench</h2>
+        <p class="hint">Keep a favorite while you try something different.</p>
+        <div class="bar">
+          <button type="button" class="chip" id="studioSave">Save project</button>
+          <button type="button" class="chip" id="studioPin">Pin as A</button>
+          <button type="button" class="chip" id="studioRestore" disabled>Restore A</button>
+          <button type="button" class="chip" id="studioTxt">Download prompt</button>
+        </div>
+        <div class="studio-compare" id="studioCompare" hidden></div>
+        <p class="studio-status" id="studioStatus" role="status"></p>
+        <details id="studioProof">
+          <summary>Cover proof &amp; thumbnail</summary>
+          <p class="hint">Try the title at bookshelf size. Add text to your own art here and export a 1600 × 2560 PNG, without another AI pass. Gothic in this proof uses UnifrakturCook when available; the AI prompt still uses your original Gothic lettering direction.</p>
+          <div class="bar">
+            <button type="button" class="chip" id="studioChooseArt">Choose proof art</button>
+            <button type="button" class="chip" id="studioClearArt" disabled>Clear art</button>
+            <input id="studioArt" type="file" accept="image/*" aria-label="Select artwork for cover proof" hidden>
+          </div>
+          <label class="studio-fit">Image fit
+            <select id="studioFit"><option value="crop">Fill cover (center crop)</option><option value="contain">Keep whole image (pad edges)</option></select>
+          </label>
+          <div class="studio-previews">
+            <figure><canvas id="studioCanvas" width="1600" height="2560" aria-label="Cover proof"></canvas><figcaption>Cover</figcaption></figure>
+            <figure><canvas id="studioThumb" width="116" height="186" aria-label="Bookshelf thumbnail"></canvas><figcaption>Thumbnail</figcaption></figure>
+          </div>
+          <p class="studio-status" id="studioProofStatus" role="status"></p>
+          <div class="bar">
+            <button type="button" class="chip" id="studioPng">Save cover PNG</button>
+            <button type="button" class="chip" id="studioToBook" hidden>Use proof in EPUB</button>
+          </div>
+        </details>
+        <details id="studioRev">
+          <summary>Revise an existing image</summary>
+          <div class="studio-rev">
+            <label>Edit
+              <select id="studioRevMode">
+                <option value="remove">Remove text only, keep every panel</option>
+                <option value="correct">Fix title and author only</option>
+                <option value="custom">Make one precise change</option>
+              </select>
+            </label>
+            <label>What to change <textarea id="studioRevNotes" rows="2" placeholder="e.g. move the author credit slightly lower"></textarea></label>
+            <button type="button" class="chip" id="studioRevCopy">Copy revision prompt</button>
+            <small class="hint">Attach the current cover or collage when you paste this into your image AI.</small>
+          </div>
+        </details>
       </div>
 
       <div class="out" id="coverOut" hidden>
@@ -2090,7 +2185,7 @@ function build(){
       NO + (avoid ? ', ' + avoid : '')
     ].filter(Boolean).join(', ') + '.';
   }
-  out = soften(out);
+  // Preserve title and author exactly; never rewrite user-supplied lettering.
   $('#prompt').value = out;
   const notes = [];
   if(mode!=='none') notes.push('Attach the image to the AI along with this prompt.');
@@ -2100,18 +2195,31 @@ function build(){
   $('#note').textContent = notes.join(' ');
   suggestMoods();
   suggestStyles();
+  document.dispatchEvent(new Event('studio-built'));
 }
 
+let epubPick = 0;
 async function handle(file){
   if(!file) return;
+  const request = ++epubPick;
   setMsg('Reading…');
   try{
     const b = await readEpub(file);
+    if(request!==epubPick) return;
+    const same = EPUB.file && EPUB.file.name===file.name && EPUB.file.size===file.size && EPUB.file.lastModified===file.lastModified;
+    const reattaching = !EPUB.file && !$('#panel').hidden && b.title === $('#title').value && b.author === $('#author').value;
+    if(!same && !reattaching){
+      resetOutputCover();
+      ['object','extra','avoid'].forEach(id => $('#'+id).value='');
+      $('#useSum').checked = false;
+      $('#decOut').hidden = $('#decBar').hidden = true;
+      document.dispatchEvent(new Event('studio-source-reset'));
+    }
     EPUB.file = file; FROMLINK = false;
-    load(b);
+    if(reattaching || same){ LINK = b.link || LINK; syncEpub(); build(); } else load(b);
     setMsg('');
   }catch(e){
-    setMsg("Couldn't read that file as an epub. "+e.message, true);
+    if(request===epubPick) setMsg("Couldn't read that file as an epub. "+e.message, true);
   }
 }
 
@@ -2162,6 +2270,11 @@ function takeFromHash(){
       tags: Array.isArray(d.tags) ? d.tags.map(str).filter(Boolean) : []
     };
     if(!b.title) throw new Error('no title came through');
+    ++epubPick; resetOutputCover();
+    ['object','extra','avoid'].forEach(id => $('#'+id).value='');
+    $('#useSum').checked = false;
+    $('#decOut').hidden = $('#decBar').hidden = true;
+    document.dispatchEvent(new Event('studio-source-reset'));
     EPUB.file = null; FROMLINK = true;
     load(b);
     setMsg('');
@@ -2270,14 +2383,25 @@ async function buildEpub(){
   }
 
   zip.file(opfPath, '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(opfDoc).replace(/^<\?xml[^>]*\?>\s*/, ''));
-  if(zip.file('mimetype')) zip.file('mimetype', 'application/epub+zip', {compression:'STORE'});
+  // EPUB containers require the mimetype to be the first, uncompressed entry.
+  const entries = zip.files;
+  zip.files = Object.assign(Object.create(null), {mimetype:null});
+  zip.file('mimetype', 'application/epub+zip', {compression:'STORE'});
+  Object.keys(entries).filter(k=>k!=='mimetype').forEach(k=>{zip.files[k]=entries[k];});
   return zip.generateAsync({type:'blob', mimeType:'application/epub+zip', compression:'DEFLATE'});
 }
 
 const dlMsg = (t, err) => { const n = $('#dlNote'); n.textContent = t || ''; n.className = err ? 'err' : ''; };
 $('#pickCover').addEventListener('click', () => $('#coverFile').click());
-$('#coverFile').addEventListener('change', e => {
-  const f = e.target.files[0];
+function resetOutputCover(){
+  COVER = null;
+  const p = $('#coverPrev');
+  if(p.dataset.url) URL.revokeObjectURL(p.dataset.url);
+  p.removeAttribute('src'); delete p.dataset.url; p.hidden = true;
+  $('#coverName').textContent = ''; $('#coverFile').value = ''; $('#coverPage').checked = false;
+  syncEpub(); dlMsg('');
+}
+function setOutputCover(f){
   if(!f) return;
   COVER = f;
   const p = $('#coverPrev');
@@ -2287,7 +2411,8 @@ $('#coverFile').addEventListener('change', e => {
   $('#coverName').textContent = f.name;
   syncEpub();
   dlMsg('');
-});
+}
+$('#coverFile').addEventListener('change', e => setOutputCover(e.target.files[0]));
 $('#dl').addEventListener('click', async () => {
   if(!EPUB.file) return;
   if(!COVER) return;
@@ -2742,13 +2867,13 @@ renderCombos();
 
 // clear everything about the current fic, keep your style settings
 $('#newFic').addEventListener('click', () => {
-  EPUB.file = null; COVER = null; held = 0; FROMLINK = false;
+  ++epubPick; EPUB.file = null; COVER = null; held = 0; FROMLINK = false; LINK = '';
   $('#file').value = ''; $('#coverFile').value = '';
   const p = $('#coverPrev');
   if(p.dataset.url) URL.revokeObjectURL(p.dataset.url);
   p.removeAttribute('src'); delete p.dataset.url; p.hidden = true;
   $('#coverName').textContent = ''; $('#coverPage').checked = false; syncEpub(); dlMsg('');
-  ['title','author','fandom','tags','summary','object','extra','prompt'].forEach(id => $('#'+id).value = '');
+  ['title','author','fandom','tags','summary','object','extra','avoid','prompt'].forEach(id => $('#'+id).value = '');
   $('#useSum').checked = false; $('#askFirst').checked = false; resetGenre(); DEC.n = 0; $('#decOut').hidden = $('#decBar').hidden = true;
   document.querySelector('input[name=imgMode][value=none]').checked = true; syncMode();
   $('#note').textContent = ''; setMsg('');
@@ -3168,6 +3293,259 @@ $('#clCopy').addEventListener('click', async () => {
   b.textContent = ok ? 'Copied \u2713' : "Couldn't copy";
   setTimeout(() => b.textContent = 'Copy the prompt for Claude', 2500);
 });
+(() => {
+  'use strict';
+  const sid = id => document.getElementById(id);
+  const fields = ['title','author','fandom','tags','summary','object','extra','avoid','format','genre'];
+  const checks = ['showTitle','showAuthor','faces','useSum','askFirst'];
+  const STORAGE = 'coverPrompt.projects.v2';
+  const modes = new Set(['none','inspire','moodboard','merge','artwork','recreate']);
+  const has = (obj,k) => Object.prototype.hasOwnProperty.call(obj,k);
+  const str = (v,m=12000) => typeof v === 'string' ? v.slice(0,m) : '';
+  const pickCols = (a,m) => Array.isArray(a) ? a.filter(v => typeof v==='string' && (/^#[0-9a-f]{6}$/i.test(v) || SWATCHES.some(c=>c[0]===v))).slice(0,m) : [];
+  const fileKey = () => EPUB.file ? [EPUB.file.name,EPUB.file.size,EPUB.file.lastModified].join('|') : '';
+  let pinned = null, art = null, artJob = 0, queued = false, confirming = '';
+  let drafts = [];
+  try { const saved = JSON.parse(localStorage.getItem(STORAGE)); if(Array.isArray(saved)) drafts = saved.slice(0,20); } catch(_){}
+  const status = (s,id='studioStatus') => { sid(id).textContent = s; };
+  const neo = (tag,text) => {const e=document.createElement(tag); if(text!==undefined)e.textContent=text; return e;};
+  const get = () => ({
+    data:Object.fromEntries(fields.map(k=>[k,sid(k).value])),
+    checks:Object.fromEntries(checks.map(k=>[k,sid(k).checked])),
+    style:sid('style').value, look:sid('titleLook').value, mode:imgMode(), palette:PAL.get().slice(), text:TXT.get().slice(),
+    custom:sid('style').value==='claude_custom' ? {...STYLES.claude_custom} : null, held, source:fileKey(), link:LINK
+  });
+  const clean = p => {
+    if(!p || typeof p !== 'object' || !p.data || typeof p.data.title !== 'string' || !p.data.title.trim()) throw Error('This file does not contain a titled Cover Studio project.');
+    const data=Object.fromEntries(fields.map(k=>[k,str(p.data[k])]));
+    if(!['chat','image'].includes(data.format)) data.format='chat';
+    return {data, checks:Object.fromEntries(checks.map(k=>[k,typeof p.checks?.[k]==='boolean' ? p.checks[k] : ['showTitle','showAuthor','faces'].includes(k)])),
+      style:has(STYLES,p.style) ? p.style : 'auto', look:has(TITLE_LOOKS,p.look) ? p.look : 'auto', mode:modes.has(p.mode) ? p.mode : 'none',
+      palette:pickCols(p.palette,5),text:pickCols(p.text,1),custom:p.style==='claude_custom' && p.custom && str(p.custom.desc) && str(p.custom.comp) ? Object.fromEntries(['label','desc','comp','pal','tp','short','no'].map(k=>[k,str(p.custom[k],600)])):null,
+      held:Number.isSafeInteger(p.held) && p.held>=0 ? p.held : 0,source:str(p.source,1000),link:/^https:\/\/archiveofourown\.org\/works\/\d+$/.test(p.link) ? p.link : ''};
+  };
+  function restore(p, keepSource){
+    p=clean(p);
+    if(!keepSource || !EPUB.file || p.source!==fileKey()){
+      resetOutputCover();
+      EPUB.file=null; FROMLINK=true; sid('file').value=''; clearArt();
+    }
+    const d=p.data;
+    load({title:d.title,author:d.author,fandom:d.fandom,tags:[],summary:d.summary,link:p.link});
+    held=p.held;
+    fields.forEach(k=>{sid(k).value=d[k];});
+    if(!sid('format').value) sid('format').value='chat';
+    checks.forEach(k=>{sid(k).checked=p.checks[k];});
+    if(p.custom){
+      STYLES.claude_custom={...p.custom,art:true};
+      PV.claude_custom='<rect width="104" height="166" fill="#573042"/><circle cx="52" cy="72" r="23" fill="#e1afbd"/>';
+    }
+    pickStyle(p.custom?'claude_custom':p.style==='claude_custom'?'auto':p.style,true);
+    pickLook(p.look);
+    p.palette.filter(x=>x.startsWith('#')).forEach(h=>PAL.addHex(h));
+    p.text.filter(x=>x.startsWith('#')).forEach(h=>TXT.addHex(h));
+    PAL.set(p.palette); TXT.set(p.text); markMoods();
+    document.querySelector('input[name=imgMode][value="'+p.mode+'"]').checked=true;
+    syncMode(); applyGenre(); toggleMenu(false); build(); refresh();
+  }
+  function persist(next){
+    try { localStorage.setItem(STORAGE,JSON.stringify(next)); drafts=next; return true; }
+    catch(_){return false;}
+  }
+  function picker(selected){
+    const box=sid('studioDrafts'); box.replaceChildren();
+    drafts.forEach((v,i)=>{
+      const opt=neo('option',str(v?.project?.data?.title,110)||'Untitled');
+      opt.value=String(i); box.append(opt);
+    });
+    if(!drafts.length){const opt=neo('option','No saved projects');opt.value='';box.append(opt);}
+    if(selected!==undefined && drafts[selected]) box.value=String(selected);
+    ['studioLoad','studioDelete','studioBackup'].forEach(id=>sid(id).disabled=!drafts.length);
+  }
+  const projectName = (fallback='cover') => sid('title').value.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'').trim().slice(0,120) || fallback;
+  function download(blob,name){
+    const a=neo('a'); const u=URL.createObjectURL(blob); a.href=u; a.download=name; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),30000);
+  }
+  sid('studioSave').addEventListener('click',()=>{
+    try{
+      const p=clean(get());
+      const i=drafts.findIndex(x=>x.project?.data?.title===p.data.title && x.project?.data?.author===p.data.author);
+      if(i<0 && drafts.length>=20){status('Saved projects are full. Export or delete one first.');return;}
+      const next=drafts.slice(); if(i<0) next.unshift({project:p}); else next[i]={project:p};
+      if(!persist(next)){status('This browser blocked storage. The current brief is still open.');return;}
+      picker(i<0?0:i); status(i<0?'Saved to your projects.':'Updated your saved project.');
+    }catch(e){status(e.message);}
+  });
+  sid('studioLoad').addEventListener('click',()=>{
+    try{const d=drafts[+sid('studioDrafts').value];restore(d.project,true);status('Project opened. Reattach the EPUB if you want to package the cover.','studioShelfStatus');}
+    catch(e){status(e.message,'studioShelfStatus');}
+  });
+  sid('studioDrafts').addEventListener('change',()=>{confirming='';status('','studioShelfStatus');});
+  sid('studioDelete').addEventListener('click',()=>{
+    const i=+sid('studioDrafts').value, key=JSON.stringify(drafts[i]);
+    if(key!==confirming){confirming=key;status('Tap Delete again to remove this saved project.','studioShelfStatus');return;}
+    const next=drafts.filter((_,n)=>n!==i); confirming='';
+    if(!persist(next)){status('This browser prevented deletion.','studioShelfStatus');return;}
+    picker();status('Saved project deleted.','studioShelfStatus');
+  });
+  sid('studioBackup').addEventListener('click',()=>{
+    const p=drafts[+sid('studioDrafts').value]?.project;
+    if(p)download(new Blob([JSON.stringify({kind:'cover-studio-project',version:1,project:{...p,source:''}},null,2)],{type:'application/json'}),'cover-studio-project.json');
+  });
+  sid('studioImport').addEventListener('click',()=>sid('studioImportFile').click());
+  sid('studioImportFile').addEventListener('change',async e=>{
+    const f=e.target.files[0];e.target.value='';if(!f)return;
+    try{
+      if(f.size>150000)throw Error('Choose a Cover Studio project JSON under 150 KB.');
+      const j=JSON.parse(await f.text());
+      if(j.kind!=='cover-studio-project'||j.version!==1)throw Error('Choose a JSON file exported from Cover Studio.');
+      const p=clean(j.project);p.source='';
+      restore(p,false);
+      status('Project imported. Save it here if you want to keep it.','studioShelfStatus');
+    }catch(e){status(e.message,'studioShelfStatus');}
+  });
+  sid('manualFic').addEventListener('click',()=>{
+    if(!sid('panel').hidden){sid('title').focus();return;}
+    FROMLINK=true;load({title:'',author:'',fandom:'',tags:[],summary:'',link:''});sid('title').focus();
+  });
+  sid('studioTxt').addEventListener('click',()=>download(new Blob([sid('prompt').value],{type:'text/plain;charset=utf-8'}),projectName()+' - cover prompt.txt'));
+  sid('studioPin').addEventListener('click',()=>{
+    pinned=get(); if(!pinned.data.title.trim()){pinned=null;status('Give this fic a title before pinning.');return;}
+    status('Pinned as A. Now try a different style, palette, or title look.'); refresh();
+  });
+  sid('studioRestore').addEventListener('click',()=>{if(pinned){restore(pinned,true);status('Restored version A.');}});
+  function card(name,p){
+    const c=neo('div');c.className='studio-card';c.append(neo('h3',name),neo('b',p.custom?.label||STYLES[p.style]?.label||'Auto'),neo('div',TITLE_LOOKS[p.look]?.label||'Auto'));
+    const sw=neo('div');sw.className='studio-swatches';
+    p.palette.forEach(v=>{const dot=neo('i');dot.style.background=hexOf(v);dot.title=v;sw.append(dot);});c.append(sw);
+    if(p.data.object)c.append(neo('div',p.data.object));return c;
+  }
+  function refresh(){
+    if(queued)return;
+    queued=true;requestAnimationFrame(()=>{
+      queued=false;
+      if(sid('panel').hidden)return;
+      sid('slotT').textContent=sid('title').value || 'Untitled';
+      sid('slotS').textContent=sid('author').value || 'Choose another file';
+      sid('studioToBook').hidden=!EPUB.file;
+      sid('studioRestore').disabled = !pinned;
+      const box=sid('studioCompare');box.hidden=!pinned;
+      if(pinned)box.replaceChildren(card('A · Pinned',pinned),card('B · Current',get()));
+      if(sid('studioProof').open) draw();
+    });
+  }
+  function revision(){
+    const m=sid('studioRevMode').value, t=sid('title').value, a=sid('author').value, notes=sid('studioRevNotes').value.trim();
+    const edit = m==='remove'
+      ? 'Remove only the existing lettering. Fill behind it with the original surrounding artwork so the repair is seamless. Do not add any new words.'
+      : m==='correct'
+      ? 'Replace the existing title with '+JSON.stringify(t)+'. '+(a?'Set the author credit to '+JSON.stringify(a)+'. ':'Remove the existing author credit. ')+'Match the original type style, color, scale, and placement. Preserve spelling and case exactly.'
+      : notes;
+    if(!edit || (m==='correct'&&!t.trim()))throw Error(m==='custom'?'Describe the one change to make.':'Enter the title first.');
+    return ['Edit the attached image, not a new cover.',edit,'Keep the same dimensions, crop, colors, lighting, texture, layout and artwork. If it is a collage, keep every tile, gutter, and panel exactly where it is. Do not merge the panels or redraw anything unrelated.', 'Return only the edited image.'].join('\n\n');
+  }
+  sid('studioRevCopy').addEventListener('click',async ()=>{
+    const b=sid('studioRevCopy');
+    try{const ok=await copyText(revision()); b.textContent=ok?'Copied revision':'Could not copy';}
+    catch(e){b.textContent=e.message;}
+    setTimeout(()=>b.textContent='Copy revision prompt',2500);
+  });
+  const font = {
+    sans:'700 1px Figtree, sans-serif',ornate:'700 1px Georgia, serif',blackletter:'700 1px UnifrakturCook, Georgia, serif',
+    didone:'400 1px "Times New Roman", serif',script:'italic 700 1px Georgia, serif',caps:'600 1px Figtree, sans-serif',
+    stacked:'600 1px Unbounded, Figtree, sans-serif',pixel:'700 1px monospace',scene:'600 1px Figtree, sans-serif',
+    auto:'700 1px Georgia, serif'
+  };
+  function lines(ctx,s,max){
+    const result=[];
+    for(const word of s.trim().split(/\s+/).filter(Boolean)){
+      const i=result.length-1, joined=i<0?'':result[i]+' '+word;
+      if(joined && ctx.measureText(joined).width<=max)result[i]=joined;
+      else if(ctx.measureText(word).width<=max)result.push(word);
+      else{
+        let part='';for(const ch of Array.from(word)){if(part&&ctx.measureText(part+ch).width>max){result.push(part);part='';}part+=ch;}
+        if(part)result.push(part);
+      }
+    }
+    return result;
+  }
+  function inkLum(h){return hexRGB(h).reduce((a,v,i)=>{v/=255;return a+[.2126,.7152,.0722][i]*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4);},0);}
+  function draw(){
+    const c=sid('studioCanvas'), g=c.getContext('2d'), w=c.width,h=c.height;
+    const cols=PAL.get().map(hexOf), bg=cols[0]||'#b89b98', accent=cols[1]||'#744951';
+    const ink=TXT.get()[0]?hexOf(TXT.get()[0]):inkLum(bg)>.29?'#211017':'#fff9f3';
+    g.fillStyle=bg;g.fillRect(0,0,w,h);
+    if(art){
+      const cover=sid('studioFit').value==='crop';
+      const k=(cover?Math.max:Math.min)(w/art.naturalWidth,h/art.naturalHeight);
+      const aw=art.naturalWidth*k, ah=art.naturalHeight*k;g.drawImage(art,(w-aw)/2,(h-ah)/2,aw,ah);
+      if(sid('showTitle').checked && sid('title').value.trim()){
+        const grad=g.createLinearGradient(0,0,0,h);
+        const tone=inkLum(ink)>.3?'15,10,14':'255,249,245';
+        [[0,.66],[.32,.08],[.65,.08],[1,.55]].forEach(([n,a])=>grad.addColorStop(n,'rgba('+tone+','+a+')'));
+        g.fillStyle=grad;g.fillRect(0,0,w,h);
+      }
+    }else{
+      g.fillStyle=accent;g.beginPath();g.ellipse(w/2,h*.57,w*.19,w*.19,0,0,Math.PI*2);g.fill();
+      g.globalAlpha=.55;g.strokeStyle=accent;g.lineWidth=5;g.beginPath();g.ellipse(w/2,h*.57,w*.275,w*.275,0,0,Math.PI*2);g.stroke();g.globalAlpha=1;
+    }
+    const look=sid('titleLook').value, title=sid('title').value, author=sid('author').value;
+    if(sid('showTitle').checked && title.trim()){
+      const left = look==='sans', x=left?w*.11:w*.5;
+      g.textAlign=left?'left':'center';g.textBaseline='middle';g.fillStyle=ink;
+      if(art){g.shadowColor=inkLum(ink)>.3?'#1a1116':'#fff8f1';g.shadowBlur=18;}
+      let sz=look==='stacked'?222:look==='blackletter'?207:180, ls=[];
+      for(;sz>=26;sz-=5){
+        g.font=(font[look]||font.auto).replace('1px',sz+'px');
+        ls=lines(g,title,w*.79);if(ls.length*sz*1.04<h*.33)break;
+      }
+      const y=look==='caps'?h*.28:look==='scene'?h*.34:h*.22;
+      ls.forEach((line,i)=>g.fillText(line,x,y+(i-(ls.length-1)/2)*sz*1.04,w*.83));
+      if(sid('showAuthor').checked&&author.trim()){
+        g.font='600 66px Figtree, sans-serif';
+        g.fillText(author,x,h*.89,w*.78);
+      }
+      g.shadowBlur=0;
+    }
+    const thumb=sid('studioThumb');thumb.getContext('2d').drawImage(c,0,0,thumb.width,thumb.height);
+    const contrast=(Math.max(inkLum(ink),inkLum(bg))+.05)/(Math.min(inkLum(ink),inkLum(bg))+.05);
+    status(art?'Check the thumbnail for legibility.':contrast<4.5?'Low text contrast on the selected background. Try a lighter or darker text color.':'Palette and typography mockup. Add artwork before exporting.','studioProofStatus');
+    sid('studioPng').disabled=!art;sid('studioToBook').disabled=!art||!EPUB.file;
+  }
+  function clearArt(){
+    artJob++;art=null;sid('studioArt').value='';sid('studioClearArt').disabled=true;refresh();
+  }
+  sid('studioProof').addEventListener('toggle',()=>{refresh();if(sid('studioProof').open)document.fonts?.load('700 48px UnifrakturCook').then(refresh,()=>{});});
+  sid('studioChooseArt').addEventListener('click',()=>sid('studioArt').click());
+  sid('studioClearArt').addEventListener('click',clearArt);
+  sid('studioFit').addEventListener('change',refresh);
+  sid('studioArt').addEventListener('change',e=>{
+    const f=e.target.files[0];if(!f)return;
+    const job=++artJob,u=URL.createObjectURL(f),im=new Image();
+    im.onload=()=>{URL.revokeObjectURL(u);if(job!==artJob)return;art=im;sid('studioClearArt').disabled=false;refresh();};
+    im.onerror=()=>{URL.revokeObjectURL(u);if(job===artJob)status('This browser could not open that image. Try JPEG or PNG.','studioProofStatus');};
+    im.src=u;
+  });
+  function makeProof(forBook){
+    if(!art || (forBook&&!EPUB.file))return;
+    const src=EPUB.file,n=projectName()+' - cover.png';
+    draw();sid('studioCanvas').toBlob(blob=>{
+      if(!blob){status('Could not export the image.','studioProofStatus');return;}
+      if(forBook){
+        if(src!==EPUB.file)return;
+        setOutputCover(new File([blob],n,{type:'image/png'}));
+        status('Proof added to the EPUB download section.','studioProofStatus');
+      }else download(blob,n);
+    },'image/png');
+  }
+  sid('studioPng').addEventListener('click',()=>makeProof(false));
+  sid('studioToBook').addEventListener('click',()=>makeProof(true));
+  sid('newFic').addEventListener('click',()=>{clearArt();pinned=null;status('');});
+  document.addEventListener('studio-source-reset',()=>{clearArt();pinned=null;status('');});
+  document.addEventListener('studio-built',refresh);
+  picker(); refresh();
+})();
+
 </script>
 </body>
 </html>
